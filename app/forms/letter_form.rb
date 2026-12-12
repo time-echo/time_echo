@@ -9,6 +9,7 @@ class LetterForm
   attribute :timezone, :string, default: -> { Time.zone&.name || "America/Bogota" }
   attribute :language, :string, default: -> { I18n.locale.to_s }
   attribute :stamp_slug, :string
+  attribute :special_date_slug, :string
 
   attribute :prediction_city, :string
   attribute :prediction_salary, :string
@@ -30,6 +31,7 @@ class LetterForm
   validate :valid_iana_timezone
   validate :creation_limit_not_exceeded
   validate :validate_stamp_availability
+  validate :validate_special_date_and_prompts
 
   validates :happiness_level, presence: true, numericality: { only_integer: true, in: 1..10 }
   validates :anxiety_level, presence: true, numericality: { only_integer: true, in: 1..10 }
@@ -43,6 +45,13 @@ class LetterForm
     legacy_stamp = attrs.delete(:stamp_id)
     camel_stamp = attrs.delete(:stampId)
     attrs[:stamp_slug] ||= legacy_stamp || camel_stamp
+
+    camel_sd = attrs.delete(:specialDateSlug)
+    attrs[:special_date_slug] ||= camel_sd
+
+    @raw_prompt_answers = normalize_raw_prompt_answers(
+      attrs.delete(:prompt_answers_attributes) || attrs.delete(:promptAnswers)
+    )
 
     snap = attrs.delete(:emotional_snapshot_attributes)
     if snap.present?
@@ -97,6 +106,10 @@ class LetterForm
     self.stamp_slug ||= val
   end
 
+  def prompt_answers_attributes=(answers)
+    @raw_prompt_answers = normalize_raw_prompt_answers(answers)
+  end
+
   def parsed_utc_scheduled_at
     val = scheduled_at
     return nil if val.blank?
@@ -131,7 +144,8 @@ class LetterForm
         timezone: timezone.presence || "UTC",
         language: language.presence || I18n.locale.to_s,
         status: "pending",
-        stamp: resolved_stamp
+        stamp: resolved_stamp,
+        special_date: resolved_special_date
       )
 
       @letter.build_emotional_snapshot(
@@ -146,6 +160,8 @@ class LetterForm
       build_prediction("career", prediction_career)
       build_prediction("achievement", prediction_achievement)
       build_prediction("happiness", prediction_happiness)
+
+      build_prompt_answers
 
       @letter.save!
 
@@ -180,6 +196,85 @@ class LetterForm
 
     @resolved_stamp = if stamp_slug.present?
       Stamp.find_by(slug: stamp_slug.to_s.strip)
+    end
+  end
+
+  def resolved_special_date
+    return @resolved_special_date if defined?(@resolved_special_date)
+
+    @resolved_special_date = if special_date_slug.present?
+      SpecialDate.includes(:prompts).find_by(slug: special_date_slug.to_s.strip)
+    end
+  end
+
+  def normalize_raw_prompt_answers(raw)
+    return [] if raw.blank?
+
+    list = raw.is_a?(Hash) ? raw.values : Array(raw)
+    list.filter_map do |entry|
+      next unless entry.is_a?(Hash) || entry.respond_to?(:to_h)
+
+      h = entry.to_h.with_indifferent_access
+      slug = (h[:prompt_slug] || h[:promptSlug]).to_s.strip
+      next if slug.blank?
+
+      { prompt_slug: slug, value: h[:value] }
+    end
+  end
+
+  def validate_special_date_and_prompts
+    @prepared_prompt_answers = []
+
+    if special_date_slug.blank?
+      if (@raw_prompt_answers || []).any?
+        errors.add(:special_date_slug, "is required when submitting prompt answers")
+      end
+      return
+    end
+
+    sd = resolved_special_date
+    if sd.nil?
+      errors.add(:special_date_slug, :invalid)
+      return
+    elsif !sd.active?
+      errors.add(:special_date_slug, :unavailable)
+      return
+    end
+
+    prompts_by_slug = sd.prompts.select(&:active?).index_by(&:slug)
+    effective_locale = language.presence || I18n.locale.to_s
+    seen = Set.new
+
+    (@raw_prompt_answers || []).each do |item|
+      slug = item[:prompt_slug]
+      next if seen.include?(slug)
+
+      seen.add(slug)
+      prompt = prompts_by_slug[slug]
+      if prompt.nil?
+        errors.add(:prompt_answers, "prompt '#{slug}' is not valid for this special date")
+        next
+      end
+
+      normalized, err = prompt.normalize_answer(item[:value], effective_locale)
+      if err.present?
+        errors.add(:prompt_answers, "prompt '#{slug}' #{err}")
+      elsif normalized.present?
+        @prepared_prompt_answers << {
+          special_date_prompt: prompt,
+          prompt_slug: prompt.slug,
+          question_type: prompt.question_type,
+          question_snapshot: prompt.localized_question(effective_locale),
+          answer: normalized.to_json,
+          position: prompt.position
+        }
+      end
+    end
+  end
+
+  def build_prompt_answers
+    (@prepared_prompt_answers || []).each do |attrs|
+      @letter.prompt_answers.build(attrs)
     end
   end
 

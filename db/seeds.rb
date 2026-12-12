@@ -1,8 +1,11 @@
 # Reset tables to avoid duplication
+LetterPromptAnswer.delete_all
 Prediction.delete_all
 EmotionalSnapshot.delete_all
 AnalyticsEvent.delete_all
 Letter.delete_all
+SpecialDatePrompt.delete_all
+SpecialDate.delete_all
 Stamp.delete_all
 StampCategory.delete_all
 Inspiration.delete_all
@@ -11,6 +14,7 @@ puts "Seeding TimeEcho digital vaults..."
 
 load Rails.root.join("db/seeds/stamps.rb")
 load Rails.root.join("db/seeds/inspirations.rb")
+load Rails.root.join("db/seeds/special_dates.rb")
 
 # 1. Pre-delivered letter with completed predictions and emotional evolution
 delivered_letter = Letter.new(

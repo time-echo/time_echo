@@ -25,8 +25,15 @@ Rails.application.routes.draw do
 
       resources :inspirations, only: [ :index, :show ], param: :slug
 
+      resources :special_dates, only: [ :index, :show ], param: :slug do
+        collection do
+          get :upcoming
+        end
+      end
+
       resources :letters, only: [ :index, :show, :create, :destroy ] do
         match "predictions", to: "letter_predictions#update", via: [ :post, :patch, :put ]
+        match "note", to: "letter_notes#update", via: [ :patch, :put, :post ]
         scope module: :letters do
           resource :archive, only: [ :create ]
           resource :restore, only: [ :create ]

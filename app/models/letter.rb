@@ -3,8 +3,11 @@ class Letter < ApplicationRecord
 
   encrypts :title
   encrypts :content
+  encrypts :note_from_today
   belongs_to :stamp, optional: true
+  belongs_to :special_date, optional: true
   has_many :predictions, dependent: :destroy
+  has_many :prompt_answers, class_name: "LetterPromptAnswer", dependent: :destroy
   has_one :emotional_snapshot, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }
@@ -24,6 +27,7 @@ class Letter < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :language, presence: true, inclusion: { in: I18n.available_locales.map(&:to_s) }
   validates :reveal_happiness, :reveal_anxiety, :reveal_motivation, numericality: { only_integer: true, in: 1..10 }, allow_nil: true
+  validates :note_from_today, length: { maximum: 1500 }, allow_nil: true
 
   validate :scheduled_at_must_be_in_future, on: :create
   validate :valid_iana_timezone
