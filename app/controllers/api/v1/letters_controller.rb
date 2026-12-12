@@ -3,7 +3,7 @@
 module Api
   module V1
     class LettersController < BaseController
-      before_action :authenticate_user!, only: [ :index, :show, :destroy ]
+      before_action :authenticate_user!, only: [ :index, :show, :update, :destroy ]
 
       def index
         requested_status = params[:archived] == "true" ? "archived" : params[:status]
@@ -30,12 +30,31 @@ module Api
         render :show, status: :created
       end
 
+      def update
+        @letter = unwrap!(
+          ::Letters::UpdateNoteService.call(
+            id_or_signed_id: params[:id],
+            current_user_email: current_user_email,
+            note: note_param
+          )
+        )
+        render :show, status: :ok
+      end
+
       def destroy
         unwrap!(::Letters::DestroyService.call(params[:id], current_user_email))
         render_no_content
       end
 
       private
+
+      def note_param
+        if params[:letter].is_a?(ActionController::Parameters)
+          params[:letter][:note_from_today] || params[:letter][:noteFromToday]
+        else
+          params[:note_from_today] || params[:noteFromToday]
+        end
+      end
 
       def letter_params
         raw = params[:letter].present? ? params.require(:letter) : params

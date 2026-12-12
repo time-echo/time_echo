@@ -334,4 +334,84 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
     details = json.dig("error", "details") || json["errors"]
     assert (details["stamp_slug"] || details["stampSlug"]).present?
   end
+
+  test "PATCH /api/v1/letters/:id saves, updates, and clears encrypted note_from_today" do
+    delivered = Letter.new(
+      title: "Delivered Capsule",
+      content: "Dear future self, this is a delivered letter with plenty of words so we can reflect on it today.",
+      email: @user_email,
+      status: "delivered",
+      scheduled_at: 1.day.ago,
+      delivered_at: 1.day.ago,
+      timezone: "UTC",
+      language: "en"
+    )
+    delivered.save!(validate: false)
+
+    patch "/api/v1/letters/#{delivered.id}",
+          params: { letter: { note_from_today: "Reading this made me smile—I kept that promise." } },
+          headers: @auth_headers,
+          as: :json
+
+    assert_response :ok
+    data = response.parsed_body["data"]
+    assert_equal "Reading this made me smile—I kept that promise.", data["noteFromToday"]
+    assert_not_nil data["noteFromTodayUpdatedAt"]
+
+    raw_ciphertext = ActiveRecord::Base.connection.select_value(
+      "SELECT note_from_today FROM letters WHERE id = #{delivered.id.to_i}"
+    )
+    assert_not_equal "Reading this made me smile—I kept that promise.", raw_ciphertext
+
+    patch "/api/v1/letters/#{delivered.id}",
+          params: { letter: { note_from_today: "   " } },
+          headers: @auth_headers,
+          as: :json
+
+    assert_response :ok
+    cleared = response.parsed_body["data"]
+    assert_nil cleared["noteFromToday"]
+    assert_nil cleared["noteFromTodayUpdatedAt"]
+  end
+
+  test "PATCH /api/v1/letters/:id rejects note update on pending letters with 422" do
+    pending_letter = Letter.create!(
+      title: "Pending Capsule",
+      content: "Dear future self, this is still sealed in transit and should not accept a reflection note yet.",
+      email: @user_email,
+      status: "pending",
+      scheduled_at: 1.year.from_now,
+      timezone: "UTC",
+      language: "en"
+    )
+
+    patch "/api/v1/letters/#{pending_letter.id}",
+          params: { letter: { note_from_today: "Too early!" } },
+          headers: @auth_headers,
+          as: :json
+
+    assert_response :unprocessable_content
+  end
+
+  test "PATCH /api/v1/letters/:id returns 404 for non-owner" do
+    delivered = Letter.new(
+      title: "Private Delivered Capsule",
+      content: "Dear future self, this letter belongs to the owner and cannot be edited by anyone else.",
+      email: @user_email,
+      status: "delivered",
+      scheduled_at: 1.day.ago,
+      delivered_at: 1.day.ago,
+      timezone: "UTC",
+      language: "en"
+    )
+    delivered.save!(validate: false)
+
+    other_token = SessionToken.create!(email: "other.note.user@example.com", token: SecureRandom.hex(24), expires_at: 1.day.from_now)
+    patch "/api/v1/letters/#{delivered.id}",
+          params: { letter: { note_from_today: "Unauthorized edit" } },
+          headers: { "Authorization" => "Bearer #{other_token.token}" },
+          as: :json
+
+    assert_response :not_found
+  end
 end

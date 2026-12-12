@@ -31,9 +31,8 @@ Rails.application.routes.draw do
         end
       end
 
-      resources :letters, only: [ :index, :show, :create, :destroy ] do
+      resources :letters, only: [ :index, :show, :create, :update, :destroy ] do
         match "predictions", to: "letter_predictions#update", via: [ :post, :patch, :put ]
-        match "note", to: "letter_notes#update", via: [ :patch, :put, :post ]
         scope module: :letters do
           resource :archive, only: [ :create ]
           resource :restore, only: [ :create ]
