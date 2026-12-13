@@ -208,7 +208,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.bigint "stamp_id"
     t.bigint "special_date_id"
     t.text "note"
-    t.datetime "note_updated_at"
     t.index ["email"], name: "index_letters_on_email"
     t.index ["scheduled_at"], name: "index_letters_on_scheduled_at"
     t.index ["special_date_id"], name: "index_letters_on_special_date_id"

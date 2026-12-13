@@ -356,7 +356,6 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     data = response.parsed_body["data"]
     assert_equal "Reading this made me smile—I kept that promise.", data["note"]
-    assert_not_nil data["noteUpdatedAt"]
 
     raw_ciphertext = ActiveRecord::Base.connection.select_value(
       "SELECT note FROM letters WHERE id = #{delivered.id.to_i}"
@@ -371,7 +370,6 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     cleared = response.parsed_body["data"]
     assert_nil cleared["note"]
-    assert_nil cleared["noteUpdatedAt"]
   end
 
   test "PATCH /api/v1/letters/:id rejects note update on pending letters with 422" do

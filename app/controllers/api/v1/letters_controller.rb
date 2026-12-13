@@ -31,13 +31,16 @@ module Api
       end
 
       def update
-        @letter = unwrap!(
-          ::Letters::UpdateNoteService.call(
-            id_or_signed_id: params[:id],
-            current_user_email: current_user_email,
-            note: note_param
-          )
-        )
+        @letter = Letter.find_signed(params[:id].to_s) || Letter.find_by(id: params[:id])
+        unless @letter && LetterPolicy.new(current_user_email, @letter).show?
+          raise Api::NotFoundError, I18n.t("flash.private_or_inaccessible", default: "Resource not found")
+        end
+
+        if @letter.pending? || @letter.queued?
+          raise Api::BusinessRuleError.new("Note cannot be added before the letter is delivered", code: "validation_failed")
+        end
+
+        @letter.update!(note: note_param.to_s.strip.presence)
         render :show, status: :ok
       end
 
