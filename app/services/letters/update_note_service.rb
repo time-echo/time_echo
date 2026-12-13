@@ -20,13 +20,13 @@ module Letters
       return ServiceResult.failure(:not_found) unless policy.show?
 
       if letter.pending? || letter.queued?
-        letter.errors.add(:note_from_today, "cannot be added before the letter is delivered")
+        letter.errors.add(:note, "cannot be added before the letter is delivered")
         return ServiceResult.failure(:invalid, errors: letter.errors)
       end
 
       cleaned = @note.to_s.strip.presence
-      letter.note_from_today = cleaned
-      letter.note_from_today_updated_at = cleaned.present? ? Time.current : nil
+      letter.note = cleaned
+      letter.note_updated_at = cleaned.present? ? Time.current : nil
 
       if letter.save
         AuditLog.record!(

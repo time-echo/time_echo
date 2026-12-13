@@ -335,7 +335,7 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
     assert (details["stamp_slug"] || details["stampSlug"]).present?
   end
 
-  test "PATCH /api/v1/letters/:id saves, updates, and clears encrypted note_from_today" do
+  test "PATCH /api/v1/letters/:id saves, updates, and clears encrypted note" do
     delivered = Letter.new(
       title: "Delivered Capsule",
       content: "Dear future self, this is a delivered letter with plenty of words so we can reflect on it today.",
@@ -349,29 +349,29 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
     delivered.save!(validate: false)
 
     patch "/api/v1/letters/#{delivered.id}",
-          params: { letter: { note_from_today: "Reading this made me smile—I kept that promise." } },
+          params: { letter: { note: "Reading this made me smile—I kept that promise." } },
           headers: @auth_headers,
           as: :json
 
     assert_response :ok
     data = response.parsed_body["data"]
-    assert_equal "Reading this made me smile—I kept that promise.", data["noteFromToday"]
-    assert_not_nil data["noteFromTodayUpdatedAt"]
+    assert_equal "Reading this made me smile—I kept that promise.", data["note"]
+    assert_not_nil data["noteUpdatedAt"]
 
     raw_ciphertext = ActiveRecord::Base.connection.select_value(
-      "SELECT note_from_today FROM letters WHERE id = #{delivered.id.to_i}"
+      "SELECT note FROM letters WHERE id = #{delivered.id.to_i}"
     )
     assert_not_equal "Reading this made me smile—I kept that promise.", raw_ciphertext
 
     patch "/api/v1/letters/#{delivered.id}",
-          params: { letter: { note_from_today: "   " } },
+          params: { letter: { note: "   " } },
           headers: @auth_headers,
           as: :json
 
     assert_response :ok
     cleared = response.parsed_body["data"]
-    assert_nil cleared["noteFromToday"]
-    assert_nil cleared["noteFromTodayUpdatedAt"]
+    assert_nil cleared["note"]
+    assert_nil cleared["noteUpdatedAt"]
   end
 
   test "PATCH /api/v1/letters/:id rejects note update on pending letters with 422" do
@@ -386,7 +386,7 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
     )
 
     patch "/api/v1/letters/#{pending_letter.id}",
-          params: { letter: { note_from_today: "Too early!" } },
+          params: { letter: { note: "Too early!" } },
           headers: @auth_headers,
           as: :json
 
@@ -408,7 +408,7 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
 
     other_token = SessionToken.create!(email: "other.note.user@example.com", token: SecureRandom.hex(24), expires_at: 1.day.from_now)
     patch "/api/v1/letters/#{delivered.id}",
-          params: { letter: { note_from_today: "Unauthorized edit" } },
+          params: { letter: { note: "Unauthorized edit" } },
           headers: { "Authorization" => "Bearer #{other_token.token}" },
           as: :json
 

@@ -16,8 +16,8 @@ json.reveal_happiness letter.reveal_happiness
 json.reveal_anxiety letter.reveal_anxiety
 json.reveal_motivation letter.reveal_motivation
 json.is_wax_broken (letter.opened_at.present? && letter.reveal_happiness.present?)
-json.note_from_today letter.note_from_today
-json.note_from_today_updated_at letter.note_from_today_updated_at&.iso8601
+json.note letter.note
+json.note_updated_at letter.note_updated_at&.iso8601
 json.created_at letter.created_at&.iso8601
 json.updated_at letter.updated_at&.iso8601
 

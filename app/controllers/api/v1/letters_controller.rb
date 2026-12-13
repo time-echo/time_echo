@@ -50,9 +50,9 @@ module Api
 
       def note_param
         if params[:letter].is_a?(ActionController::Parameters)
-          params[:letter][:note_from_today] || params[:letter][:noteFromToday]
+          params[:letter][:note]
         else
-          params[:note_from_today] || params[:noteFromToday]
+          params[:note]
         end
       end
 
