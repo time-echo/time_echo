@@ -412,4 +412,62 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test "POST /api/v1/letters creates an authenticated special date letter with custom title and prompt answers" do
+    special_date = SpecialDate.create!(
+      slug: "composer-christmas",
+      title: { "en" => "Christmas", "es" => "Navidad" },
+      description: { "en" => "Write a holiday note to your future self.", "es" => "Escribe una nota navideña." },
+      letter_placeholder: { "en" => "Dear future me...", "es" => "Querido yo del futuro..." },
+      category: "celebration",
+      icon_svg: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="10"/></svg>',
+      default_month: 12,
+      default_day: 25,
+      position: 1,
+      active: true
+    )
+    SpecialDateQuestion.create!(
+      special_date: special_date,
+      slug: "holiday-gratitude",
+      question_type: "text",
+      question: { "en" => "What are you most grateful for?", "es" => "¿Qué agradeces más?" },
+      position: 1,
+      active: true
+    )
+    SpecialDateQuestion.create!(
+      special_date: special_date,
+      slug: "holiday-warmth",
+      question_type: "scale",
+      question: { "en" => "Warmth level", "es" => "Nivel de calidez" },
+      config: { "min" => 1, "max" => 5 },
+      position: 2,
+      active: true
+    )
+
+    payload = {
+      letter: {
+        title: "My Custom Christmas 2026 Note",
+        content: "Dear future me, I hope this holiday season finds you peaceful, healthy, and surrounded by people you love.",
+        scheduled_at: 1.year.from_now.to_date.iso8601,
+        timezone: "UTC",
+        language: "en",
+        special_date_slug: special_date.slug,
+        prompt_answers_attributes: [
+          { prompt_slug: "holiday-gratitude", value: "Family dinners and quiet mornings" },
+          { prompt_slug: "holiday-warmth", value: 4 }
+        ]
+      }
+    }
+
+    post "/api/v1/letters", params: payload, headers: @auth_headers, as: :json
+    json = assert_resource_response(expected_status: :created)
+
+    data = json["data"]
+    assert_equal @user_email, data["email"]
+    assert_equal "My Custom Christmas 2026 Note", data["title"]
+    assert_equal special_date.slug, data.dig("specialDate", "slug")
+    assert_equal 2, data["promptAnswers"].size
+    assert_equal({ "text" => "Family dinners and quiet mornings" }, data["promptAnswers"].first["answer"])
+    assert_equal({ "value" => 4, "min" => 1, "max" => 5 }, data["promptAnswers"].second["answer"])
+  end
 end

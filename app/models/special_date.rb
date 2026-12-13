@@ -7,7 +7,7 @@ class SpecialDate < ApplicationRecord
     7 => 31, 8 => 31, 9 => 30, 10 => 31, 11 => 30, 12 => 31
   }.freeze
 
-  has_many :prompts, class_name: "SpecialDatePrompt", dependent: :destroy
+  has_many :prompts, class_name: "SpecialDateQuestion", dependent: :destroy
   has_many :letters, dependent: :nullify
 
   normalizes :country_code, with: ->(code) { code.to_s.strip.upcase.presence }

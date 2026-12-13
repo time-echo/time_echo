@@ -175,7 +175,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
 
   create_table "letter_prompt_answers", force: :cascade do |t|
     t.bigint "letter_id", null: false
-    t.bigint "special_date_prompt_id"
+    t.bigint "special_date_question_id"
     t.string "prompt_slug", null: false
     t.string "question_type", null: false
     t.text "question_snapshot", null: false
@@ -184,9 +184,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["letter_id", "position"], name: "index_letter_prompt_answers_on_letter_id_and_position"
-    t.index ["letter_id", "special_date_prompt_id"], name: "index_letter_prompt_answers_unique_per_prompt", unique: true, where: "(special_date_prompt_id IS NOT NULL)"
+    t.index ["letter_id", "special_date_question_id"], name: "index_letter_prompt_answers_unique_per_question", unique: true, where: "(special_date_question_id IS NOT NULL)"
     t.index ["letter_id"], name: "index_letter_prompt_answers_on_letter_id"
-    t.index ["special_date_prompt_id"], name: "index_letter_prompt_answers_on_special_date_prompt_id"
+    t.index ["special_date_question_id"], name: "index_letter_prompt_answers_on_special_date_question_id"
   end
 
   create_table "letters", force: :cascade do |t|
@@ -251,7 +251,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.index ["token"], name: "index_session_tokens_on_token", unique: true
   end
 
-  create_table "special_date_prompts", force: :cascade do |t|
+  create_table "special_date_questions", force: :cascade do |t|
     t.bigint "special_date_id", null: false
     t.string "slug", null: false
     t.jsonb "question", default: {}, null: false
@@ -262,9 +262,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["special_date_id", "active", "position"], name: "index_sd_prompts_on_sd_id_active_position"
-    t.index ["special_date_id", "slug"], name: "index_special_date_prompts_on_special_date_id_and_slug", unique: true
-    t.index ["special_date_id"], name: "index_special_date_prompts_on_special_date_id"
+    t.index ["special_date_id", "active", "position"], name: "index_sd_questions_on_sd_id_active_position"
+    t.index ["special_date_id", "slug"], name: "index_special_date_questions_on_special_date_id_and_slug", unique: true
+    t.index ["special_date_id"], name: "index_special_date_questions_on_special_date_id"
   end
 
   create_table "special_dates", force: :cascade do |t|
@@ -330,11 +330,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
   add_foreign_key "emotional_snapshots", "letters"
   add_foreign_key "identities", "users"
   add_foreign_key "letter_prompt_answers", "letters", on_delete: :cascade
-  add_foreign_key "letter_prompt_answers", "special_date_prompts", on_delete: :nullify
+  add_foreign_key "letter_prompt_answers", "special_date_questions", on_delete: :nullify
   add_foreign_key "letters", "special_dates", on_delete: :nullify
   add_foreign_key "letters", "stamps", on_delete: :restrict
   add_foreign_key "oauth_states", "users"
   add_foreign_key "predictions", "letters"
-  add_foreign_key "special_date_prompts", "special_dates", on_delete: :cascade
+  add_foreign_key "special_date_questions", "special_dates", on_delete: :cascade
   add_foreign_key "stamps", "stamp_categories"
 end

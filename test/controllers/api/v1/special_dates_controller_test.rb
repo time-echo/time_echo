@@ -127,6 +127,31 @@ module Api
         assert_equal(5, data["promptAnswers"][2]["answer"]["value"])
       end
 
+      test "POST /api/v1/letters persists default scale value when scale prompt is not submitted" do
+        post "/api/v1/letters", params: {
+          letter: {
+            title: "Christmas",
+            email: "special.default.scale@example.com",
+            content: "Dear future self, writing this letter on Christmas Eve with at least eighty characters and ten real words to remember this quiet evening.",
+            scheduled_at: 1.year.from_now.to_date.iso8601,
+            timezone: "UTC",
+            language: "en",
+            special_date_slug: "christmas-spec",
+            prompt_answers_attributes: [
+              { prompt_slug: "table-guests", value: "Mom and Sofia" }
+            ]
+          }
+        }, as: :json
+
+        assert_response :created
+        data = response.parsed_body["data"]
+        scale_answer = data["promptAnswers"].find { |a| a["promptSlug"] == "warmth-scale" }
+        assert_not_nil scale_answer
+        assert_equal 3, scale_answer["answer"]["value"]
+        assert_equal 1, scale_answer["answer"]["min"]
+        assert_equal 5, scale_answer["answer"]["max"]
+      end
+
       test "POST /api/v1/letters rejects invalid radio option with 422" do
         post "/api/v1/letters", params: {
           letter: {

@@ -482,4 +482,4 @@ ActiveRecord::Base.transaction do
   end
 end
 
-puts "Seeded #{SpecialDate.count} special dates and #{SpecialDatePrompt.count} prompts."
+puts "Seeded #{SpecialDate.count} special dates and #{SpecialDateQuestion.count} questions."

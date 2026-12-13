@@ -4,7 +4,7 @@ Prediction.delete_all
 EmotionalSnapshot.delete_all
 AnalyticsEvent.delete_all
 Letter.delete_all
-SpecialDatePrompt.delete_all
+SpecialDateQuestion.delete_all
 SpecialDate.delete_all
 Stamp.delete_all
 StampCategory.delete_all

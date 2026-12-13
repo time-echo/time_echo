@@ -244,6 +244,7 @@ class LetterForm
     prompts_by_slug = sd.prompts.select(&:active?).index_by(&:slug)
     effective_locale = language.presence || I18n.locale.to_s
     seen = Set.new
+    answered_slugs = Set.new
 
     (@raw_prompt_answers || []).each do |item|
       slug = item[:prompt_slug]
@@ -260,8 +261,9 @@ class LetterForm
       if err.present?
         errors.add(:prompt_answers, "prompt '#{slug}' #{err}")
       elsif normalized.present?
+        answered_slugs.add(slug)
         @prepared_prompt_answers << {
-          special_date_prompt: prompt,
+          special_date_question: prompt,
           prompt_slug: prompt.slug,
           question_type: prompt.question_type,
           question_snapshot: prompt.localized_question(effective_locale),
@@ -269,6 +271,23 @@ class LetterForm
           position: prompt.position
         }
       end
+    end
+
+    prompts_by_slug.each_value do |prompt|
+      next unless prompt.question_type == "scale"
+      next if answered_slugs.include?(prompt.slug)
+
+      normalized, _err = prompt.normalize_answer(prompt.default_scale_value, effective_locale)
+      next unless normalized.present?
+
+      @prepared_prompt_answers << {
+        special_date_question: prompt,
+        prompt_slug: prompt.slug,
+        question_type: prompt.question_type,
+        question_snapshot: prompt.localized_question(effective_locale),
+        answer: normalized.to_json,
+        position: prompt.position
+      }
     end
   end
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class SpecialDatePrompt < ApplicationRecord
+class SpecialDateQuestion < ApplicationRecord
   QUESTION_TYPES = %w[text textarea radio checkbox scale].freeze
   MAX_TEXT_LENGTH = 1000
 
@@ -48,6 +48,14 @@ class SpecialDatePrompt < ApplicationRecord
     result["minLabel"] = localized_value(config["min_label"], locale) if config["min_label"].is_a?(Hash)
     result["maxLabel"] = localized_value(config["max_label"], locale) if config["max_label"].is_a?(Hash)
     result
+  end
+
+  def default_scale_value
+    return nil unless question_type == "scale"
+
+    min = (config["min"] || 1).to_i
+    max = (config["max"] || 5).to_i
+    ((min + max) / 2.0).ceil
   end
 
   # Validates and normalizes a raw submitted value into the structured answer hash.
