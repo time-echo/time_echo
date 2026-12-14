@@ -28,7 +28,7 @@ module Letters
             timezone: form.letter.timezone,
             predictions_count: form.letter.predictions.size,
             special_date_slug: form.letter.special_date&.slug,
-            prompt_answers_count: form.letter.prompt_answers.size
+            question_answers_count: form.letter.question_answers.size
           }
         )
 
@@ -46,7 +46,7 @@ module Letters
             timezone: letter.timezone,
             has_stamp: letter.stamp_id.present?,
             special_date_slug: letter.special_date&.slug,
-            prompt_answers_count: letter.prompt_answers.size,
+            question_answers_count: letter.question_answers.size,
             predictions_count: letter.predictions.size,
             has_emotional_snapshot: letter.emotional_snapshot.present?,
             delivery_horizon_days: [ horizon_days, 0 ].max

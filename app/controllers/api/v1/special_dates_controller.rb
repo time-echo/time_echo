@@ -9,7 +9,7 @@ module Api
         @year = parsed_year
 
         scope = SpecialDate.active
-          .includes(:prompts)
+          .includes(:questions)
           .for_country(@country)
           .by_category(params[:category])
           .search_by_text(params[:q] || params[:query])
@@ -48,17 +48,17 @@ module Api
         @locale = I18n.locale
         @country = params[:country].to_s.strip.upcase.presence
         @year = parsed_year
-        @special_date = SpecialDate.active.includes(:prompts).find_by(slug: params[:slug])
+        @special_date = SpecialDate.active.includes(:questions).find_by(slug: params[:slug])
         raise Api::NotFoundError, "Special date not found" if @special_date.nil?
 
-        max_prompt_updated = @special_date.prompts.maximum(:updated_at)
-        return unless stale?(etag: [ @special_date.updated_at, max_prompt_updated, Date.current.iso8601, @locale, @year ], public: true)
+        max_question_updated = @special_date.questions.maximum(:updated_at)
+        return unless stale?(etag: [ @special_date.updated_at, max_question_updated, Date.current.iso8601, @locale, @year ], public: true)
 
         @occurrence = ::SpecialDates::OccurrenceCalculator.next_occurrence(
           default_month: @special_date.default_month,
           default_day: @special_date.default_day
         )
-        @prompts = @special_date.prompts.select(&:active?).sort_by { |p| [ p.position, p.id ] }
+        @questions = @special_date.questions.select(&:active?).sort_by { |q| [ q.position, q.id ] }
       end
 
       private

@@ -18,9 +18,9 @@ class LetterForm
   attribute :prediction_achievement, :string
   attribute :prediction_happiness, :string
 
-  attribute :happiness_level, :integer, default: 5
-  attribute :anxiety_level, :integer, default: 5
-  attribute :motivation_level, :integer, default: 5
+  attribute :happiness_level, :integer
+  attribute :anxiety_level, :integer
+  attribute :motivation_level, :integer
 
   validates :title, presence: true, length: { minimum: 3, maximum: 100 }, content_structure: true
   validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
@@ -31,11 +31,11 @@ class LetterForm
   validate :valid_iana_timezone
   validate :creation_limit_not_exceeded
   validate :validate_stamp_availability
-  validate :validate_special_date_and_prompts
+  validate :validate_special_date_and_questions
 
-  validates :happiness_level, presence: true, numericality: { only_integer: true, in: 1..10 }
-  validates :anxiety_level, presence: true, numericality: { only_integer: true, in: 1..10 }
-  validates :motivation_level, presence: true, numericality: { only_integer: true, in: 1..10 }
+  validates :happiness_level, numericality: { only_integer: true, in: 1..10 }, allow_nil: true
+  validates :anxiety_level, numericality: { only_integer: true, in: 1..10 }, allow_nil: true
+  validates :motivation_level, numericality: { only_integer: true, in: 1..10 }, allow_nil: true
 
   attr_reader :letter
 
@@ -49,8 +49,8 @@ class LetterForm
     camel_sd = attrs.delete(:specialDateSlug)
     attrs[:special_date_slug] ||= camel_sd
 
-    @raw_prompt_answers = normalize_raw_prompt_answers(
-      attrs.delete(:prompt_answers_attributes) || attrs.delete(:promptAnswers)
+    @raw_question_answers = normalize_raw_question_answers(
+      attrs.delete(:question_answers_attributes) || attrs.delete(:questionAnswers)
     )
 
     snap = attrs.delete(:emotional_snapshot_attributes)
@@ -106,8 +106,8 @@ class LetterForm
     self.stamp_slug ||= val
   end
 
-  def prompt_answers_attributes=(answers)
-    @raw_prompt_answers = normalize_raw_prompt_answers(answers)
+  def question_answers_attributes=(answers)
+    @raw_question_answers = normalize_raw_question_answers(answers)
   end
 
   def parsed_utc_scheduled_at
@@ -148,11 +148,13 @@ class LetterForm
         special_date: resolved_special_date
       )
 
-      @letter.build_emotional_snapshot(
-        happiness_level: happiness_level,
-        anxiety_level: anxiety_level,
-        motivation_level: motivation_level
-      )
+      if any_emotional_snapshot?
+        @letter.build_emotional_snapshot(
+          happiness_level: happiness_level || 1,
+          anxiety_level: anxiety_level || 1,
+          motivation_level: motivation_level || 1
+        )
+      end
 
       build_prediction("city", prediction_city)
       build_prediction("salary", prediction_salary)
@@ -161,12 +163,14 @@ class LetterForm
       build_prediction("achievement", prediction_achievement)
       build_prediction("happiness", prediction_happiness)
 
-      build_prompt_answers
+      build_question_answers
 
       @letter.save!
 
       Analytics::TrackEventService.call("letter_created", { email: email })
-      Analytics::TrackEventService.call("emotional_snapshot_completed", { email: email })
+      if any_emotional_snapshot?
+        Analytics::TrackEventService.call("emotional_snapshot_completed", { email: email })
+      end
       if any_predictions?
         Analytics::TrackEventService.call("predictions_completed", { email: email })
       end
@@ -203,11 +207,11 @@ class LetterForm
     return @resolved_special_date if defined?(@resolved_special_date)
 
     @resolved_special_date = if special_date_slug.present?
-      SpecialDate.includes(:prompts).find_by(slug: special_date_slug.to_s.strip)
+      SpecialDate.includes(:questions).find_by(slug: special_date_slug.to_s.strip)
     end
   end
 
-  def normalize_raw_prompt_answers(raw)
+  def normalize_raw_question_answers(raw)
     return [] if raw.blank?
 
     list = raw.is_a?(Hash) ? raw.values : Array(raw)
@@ -215,19 +219,19 @@ class LetterForm
       next unless entry.is_a?(Hash) || entry.respond_to?(:to_h)
 
       h = entry.to_h.with_indifferent_access
-      slug = (h[:prompt_slug] || h[:promptSlug]).to_s.strip
+      slug = (h[:question_slug] || h[:questionSlug]).to_s.strip
       next if slug.blank?
 
-      { prompt_slug: slug, value: h[:value] }
+      { question_slug: slug, value: h[:value] }
     end
   end
 
-  def validate_special_date_and_prompts
-    @prepared_prompt_answers = []
+  def validate_special_date_and_questions
+    @prepared_question_answers = []
 
     if special_date_slug.blank?
-      if (@raw_prompt_answers || []).any?
-        errors.add(:special_date_slug, "is required when submitting prompt answers")
+      if (@raw_question_answers || []).any?
+        errors.add(:special_date_slug, "is required when submitting question answers")
       end
       return
     end
@@ -241,65 +245,50 @@ class LetterForm
       return
     end
 
-    prompts_by_slug = sd.prompts.select(&:active?).index_by(&:slug)
+    questions_by_slug = sd.questions.select(&:active?).index_by(&:slug)
     effective_locale = language.presence || I18n.locale.to_s
     seen = Set.new
-    answered_slugs = Set.new
 
-    (@raw_prompt_answers || []).each do |item|
-      slug = item[:prompt_slug]
+    (@raw_question_answers || []).each do |item|
+      slug = item[:question_slug]
       next if seen.include?(slug)
 
       seen.add(slug)
-      prompt = prompts_by_slug[slug]
-      if prompt.nil?
-        errors.add(:prompt_answers, "prompt '#{slug}' is not valid for this special date")
+      question = questions_by_slug[slug]
+      if question.nil?
+        errors.add(:question_answers, "question '#{slug}' is not valid for this special date")
         next
       end
 
-      normalized, err = prompt.normalize_answer(item[:value], effective_locale)
+      normalized, err = question.normalize_answer(item[:value], effective_locale)
       if err.present?
-        errors.add(:prompt_answers, "prompt '#{slug}' #{err}")
+        errors.add(:question_answers, "question '#{slug}' #{err}")
       elsif normalized.present?
-        answered_slugs.add(slug)
-        @prepared_prompt_answers << {
-          special_date_question: prompt,
-          prompt_slug: prompt.slug,
-          question_type: prompt.question_type,
-          question_snapshot: prompt.localized_question(effective_locale),
+        @prepared_question_answers << {
+          special_date_question: question,
+          question_slug: question.slug,
+          question_type: question.question_type,
+          question_snapshot: question.localized_question(effective_locale),
           answer: normalized.to_json,
-          position: prompt.position
+          position: question.position
         }
       end
     end
-
-    prompts_by_slug.each_value do |prompt|
-      next unless prompt.question_type == "scale"
-      next if answered_slugs.include?(prompt.slug)
-
-      normalized, _err = prompt.normalize_answer(prompt.default_scale_value, effective_locale)
-      next unless normalized.present?
-
-      @prepared_prompt_answers << {
-        special_date_question: prompt,
-        prompt_slug: prompt.slug,
-        question_type: prompt.question_type,
-        question_snapshot: prompt.localized_question(effective_locale),
-        answer: normalized.to_json,
-        position: prompt.position
-      }
-    end
   end
 
-  def build_prompt_answers
-    (@prepared_prompt_answers || []).each do |attrs|
-      @letter.prompt_answers.build(attrs)
+  def build_question_answers
+    (@prepared_question_answers || []).each do |attrs|
+      @letter.question_answers.build(attrs)
     end
   end
 
   def build_prediction(category, text)
     return if text.blank?
     @letter.predictions.build(category: category, prediction: text)
+  end
+
+  def any_emotional_snapshot?
+    [ happiness_level, anxiety_level, motivation_level ].any?(&:present?)
   end
 
   def any_predictions?

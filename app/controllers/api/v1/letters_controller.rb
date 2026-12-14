@@ -8,7 +8,7 @@ module Api
       def index
         requested_status = params[:archived] == "true" ? "archived" : params[:status]
         scope = ::UserTimelineQuery.call(current_user_email, status: requested_status)
-        scope = scope.includes(:emotional_snapshot, :predictions, :special_date, :prompt_answers, stamp: :stamp_category)
+        scope = scope.includes(:emotional_snapshot, :predictions, :special_date, :question_answers, stamp: :stamp_category)
         @letters = paginate(scope)
 
         ::Analytics::TrackEventService.call("dashboard_viewed", { email: current_user_email })
@@ -70,7 +70,7 @@ module Api
           :prediction_career, :prediction_achievement, :prediction_happiness,
           emotional_snapshot_attributes: [ :happiness_level, :anxiety_level, :motivation_level ],
           predictions_attributes: [ :category, :prediction ],
-          prompt_answers_attributes: [ :prompt_slug, :promptSlug, :value, { value: [] } ]
+          question_answers_attributes: [ :question_slug, :questionSlug, :value, { value: [] } ]
         )
       end
     end

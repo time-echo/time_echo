@@ -26,7 +26,7 @@ SPECIAL_DATES_CATALOG = [
     icon_svg: ICON_SVG_CHRISTMAS,
     default_month: 12,
     default_day: 24,
-    prompts: [
+    questions: [
       {
         slug: "christmas-table",
         question: {
@@ -110,7 +110,7 @@ SPECIAL_DATES_CATALOG = [
     icon_svg: ICON_SVG_NEW_YEARS_DAY,
     default_month: 1,
     default_day: 1,
-    prompts: [
+    questions: [
       {
         slug: "one-brave-promise",
         question: {
@@ -179,7 +179,7 @@ SPECIAL_DATES_CATALOG = [
     icon_svg: ICON_SVG_VALENTINES_DAY,
     default_month: 2,
     default_day: 14,
-    prompts: [
+    questions: [
       {
         slug: "who-makes-you-feel-seen",
         question: {
@@ -230,7 +230,7 @@ SPECIAL_DATES_CATALOG = [
     icon_svg: ICON_SVG_DEFAULT,
     default_month: 3,
     default_day: 8,
-    prompts: [
+    questions: [
       {
         slug: "woman-who-inspired",
         question: {
@@ -278,7 +278,7 @@ SPECIAL_DATES_CATALOG = [
     icon_svg: ICON_SVG_MOTHERS_DAY,
     default_month: 5,
     default_day: 10,
-    prompts: [
+    questions: [
       {
         slug: "lesson-from-mom",
         question: {
@@ -326,7 +326,7 @@ SPECIAL_DATES_CATALOG = [
     icon_svg: ICON_SVG_GRADUATION_SEASON,
     default_month: 6,
     default_day: 1,
-    prompts: [
+    questions: [
       {
         slug: "chapter-closing",
         question: {
@@ -373,7 +373,7 @@ SPECIAL_DATES_CATALOG = [
     icon_svg: ICON_SVG_DEFAULT,
     default_month: 6,
     default_day: 15,
-    prompts: [
+    questions: [
       {
         slug: "dad-phrase",
         question: {
@@ -407,7 +407,7 @@ SPECIAL_DATES_CATALOG = [
     icon_svg: ICON_SVG_ANNIVERSARY,
     default_month: nil,
     default_day: nil,
-    prompts: [
+    questions: [
       {
         slug: "anniversary-milestone",
         question: {
@@ -463,22 +463,22 @@ ActiveRecord::Base.transaction do
     )
     sd.save!
 
-    seeded_prompt_slugs = []
-    attrs[:prompts].each_with_index do |p_attrs, p_idx|
-      seeded_prompt_slugs << p_attrs[:slug]
-      prompt = sd.prompts.find_or_initialize_by(slug: p_attrs[:slug])
-      prompt.assign_attributes(
-        question: p_attrs[:question],
-        question_type: p_attrs[:question_type],
-        options: p_attrs[:options] || [],
-        config: p_attrs[:config] || {},
-        position: p_idx + 1,
+    seeded_question_slugs = []
+    attrs[:questions].each_with_index do |q_attrs, q_idx|
+      seeded_question_slugs << q_attrs[:slug]
+      question = sd.questions.find_or_initialize_by(slug: q_attrs[:slug])
+      question.assign_attributes(
+        question: q_attrs[:question],
+        question_type: q_attrs[:question_type],
+        options: q_attrs[:options] || [],
+        config: q_attrs[:config] || {},
+        position: q_idx + 1,
         active: true
       )
-      prompt.save!
+      question.save!
     end
 
-    sd.prompts.where.not(slug: seeded_prompt_slugs).update_all(active: false)
+    sd.questions.where.not(slug: seeded_question_slugs).update_all(active: false)
   end
 end
 

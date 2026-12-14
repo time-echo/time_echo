@@ -15,7 +15,7 @@ json.timezone letter.timezone
 json.reveal_happiness letter.reveal_happiness
 json.reveal_anxiety letter.reveal_anxiety
 json.reveal_motivation letter.reveal_motivation
-json.is_wax_broken (letter.opened_at.present? && letter.reveal_happiness.present?)
+json.is_wax_broken (letter.opened_at.present? && (letter.emotional_snapshot.blank? || letter.reveal_happiness.present?))
 json.note letter.note
 json.created_at letter.created_at&.iso8601
 json.updated_at letter.updated_at&.iso8601
@@ -69,11 +69,11 @@ else
   json.special_date nil
 end
 
-json.prompt_answers letter.prompt_answers.sort_by { |a| [ a.position, a.id.to_i ] } do |pa|
-  json.id pa.id.to_s
-  json.prompt_slug pa.prompt_slug
-  json.question pa.question_snapshot
-  json.question_type pa.question_type
-  json.answer pa.parsed_answer
-  json.position pa.position
+json.question_answers letter.question_answers.sort_by { |a| [ a.position, a.id.to_i ] } do |qa|
+  json.id qa.id.to_s
+  json.question_slug qa.question_slug
+  json.question qa.question_snapshot
+  json.question_type qa.question_type
+  json.answer qa.parsed_answer
+  json.position qa.position
 end

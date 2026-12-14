@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class PromptSchemaValidator < ActiveModel::Validator
+class QuestionSchemaValidator < ActiveModel::Validator
   CHOICE_TYPES = %w[radio checkbox].freeze
 
   def validate(record)

@@ -7,7 +7,7 @@ class LetterQuestionAnswer < ApplicationRecord
   belongs_to :letter
   belongs_to :special_date_question, optional: true
 
-  validates :prompt_slug, presence: true
+  validates :question_slug, presence: true
   validates :question_type, presence: true, inclusion: { in: SpecialDateQuestion::QUESTION_TYPES }
   validates :question_snapshot, presence: true
   validates :answer, presence: true

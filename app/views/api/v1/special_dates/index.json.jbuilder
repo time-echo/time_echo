@@ -12,7 +12,7 @@ json.data @special_dates do |sd|
     locale: @locale,
     occurrence_date: occ[:date],
     days_until: occ[:days_until],
-    include_prompts: false
+    include_questions: false
 end
 
 json.meta do

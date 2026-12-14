@@ -5,7 +5,7 @@ class CreateLetterQuestionAnswers < ActiveRecord::Migration[8.1]
     create_table :letter_question_answers do |t|
       t.references :letter, null: false, foreign_key: { on_delete: :cascade }
       t.references :special_date_question, null: true, foreign_key: { on_delete: :nullify }
-      t.string :prompt_slug, null: false
+      t.string :question_slug, null: false
       t.string :question_type, null: false
       t.text :question_snapshot, null: false
       t.text :answer, null: false

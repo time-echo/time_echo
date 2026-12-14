@@ -176,7 +176,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
   create_table "letter_question_answers", force: :cascade do |t|
     t.bigint "letter_id", null: false
     t.bigint "special_date_question_id"
-    t.string "prompt_slug", null: false
+    t.string "question_slug", null: false
     t.string "question_type", null: false
     t.text "question_snapshot", null: false
     t.text "answer", null: false

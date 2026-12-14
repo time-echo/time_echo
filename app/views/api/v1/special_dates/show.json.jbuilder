@@ -8,7 +8,7 @@ json.data do
     locale: @locale,
     occurrence_date: @occurrence[:date],
     days_until: @occurrence[:days_until],
-    include_prompts: true
+    include_questions: true
 end
 
 json.meta do

@@ -8,7 +8,7 @@ json.data @entries do |entry|
     locale: @locale,
     occurrence_date: entry.occurrence_date,
     days_until: entry.days_until,
-    include_prompts: false
+    include_questions: false
 end
 
 json.meta do

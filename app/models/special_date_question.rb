@@ -14,7 +14,7 @@ class SpecialDateQuestion < ApplicationRecord
   validates :question_type, presence: true, inclusion: { in: QUESTION_TYPES }
   validates :position, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :active, inclusion: { in: [ true, false ] }
-  validates_with PromptSchemaValidator
+  validates_with QuestionSchemaValidator
 
   validate :validate_localized_question
 
@@ -48,14 +48,6 @@ class SpecialDateQuestion < ApplicationRecord
     result["minLabel"] = localized_value(config["min_label"], locale) if config["min_label"].is_a?(Hash)
     result["maxLabel"] = localized_value(config["max_label"], locale) if config["max_label"].is_a?(Hash)
     result
-  end
-
-  def default_scale_value
-    return nil unless question_type == "scale"
-
-    min = (config["min"] || 1).to_i
-    max = (config["max"] || 5).to_i
-    ((min + max) / 2.0).ceil
   end
 
   # Validates and normalizes a raw submitted value into the structured answer hash.

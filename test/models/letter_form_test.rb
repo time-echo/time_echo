@@ -186,9 +186,10 @@ class LetterFormTest < ActiveSupport::TestCase
     )
 
     assert form.valid?
-    assert_difference -> { Letter.count } => 1, -> { Prediction.count } => 0 do
+    assert_difference -> { Letter.count } => 1, -> { Prediction.count } => 0, -> { EmotionalSnapshot.count } => 0 do
       assert form.save
     end
+    assert_nil form.letter.emotional_snapshot
   end
 
   test "accepts empty predictions_attributes array and empty emotional_snapshot_attributes hash without unknown attribute error" do
@@ -202,9 +203,10 @@ class LetterFormTest < ActiveSupport::TestCase
     )
 
     assert form.valid?
-    assert_difference -> { Letter.count } => 1, -> { Prediction.count } => 0 do
+    assert_difference -> { Letter.count } => 1, -> { Prediction.count } => 0, -> { EmotionalSnapshot.count } => 0 do
       assert form.save
     end
+    assert_nil form.letter.emotional_snapshot
   end
 
   test "produces Spanish validation error messages when locale is es" do

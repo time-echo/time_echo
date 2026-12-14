@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-active_prompts = special_date.prompts.select(&:active?).sort_by { |p| [ p.position, p.id ] }
+active_questions = special_date.questions.select(&:active?).sort_by { |q| [ q.position, q.id ] }
 
 json.slug special_date.slug
 json.title special_date.localized_title(locale)
@@ -13,11 +13,11 @@ json.defaultMonth special_date.default_month
 json.defaultDay special_date.default_day
 json.occurrenceDate occurrence_date&.iso8601
 json.daysUntil days_until
-json.promptsCount active_prompts.size
+json.questionsCount active_questions.size
 json.position special_date.position
 
-if local_assigns[:include_prompts]
-  json.prompts active_prompts do |prompt|
-    json.partial! "api/v1/special_dates/prompt", prompt: prompt, locale: locale
+if local_assigns[:include_questions]
+  json.questions active_questions do |question|
+    json.partial! "api/v1/special_dates/question", question: question, locale: locale
   end
 end

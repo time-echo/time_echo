@@ -17,7 +17,7 @@ module SpecialDates
 
     def call
       scope = SpecialDate.active
-        .includes(:prompts)
+        .includes(:questions)
         .for_country(@country_code)
         .by_category(@category)
         .ordered

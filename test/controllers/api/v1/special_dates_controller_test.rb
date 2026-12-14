@@ -20,7 +20,7 @@ module Api
           position: 1,
           active: true
         )
-        @christmas.prompts.create!([
+        @christmas.questions.create!([
           {
             slug: "table-guests",
             question: { "en" => "Who is at your table?", "es" => "¿Quién está en tu mesa?" },
@@ -83,15 +83,15 @@ module Api
         assert_nil anniversary_entry["daysUntil"]
       end
 
-      test "GET /api/v1/special_dates/:slug returns full detail with ordered prompts" do
+      test "GET /api/v1/special_dates/:slug returns full detail with ordered questions" do
         get "/api/v1/special_dates/christmas-spec", params: { locale: "en" }
         assert_response :ok
 
         data = response.parsed_body["data"]
         assert_equal "Christmas", data["title"]
         assert_equal "Dear future self, this Christmas...", data["letterPlaceholder"]
-        assert_equal 3, data["prompts"].size
-        assert_equal %w[table-guests season-mood warmth-scale], data["prompts"].map { |p| p["slug"] }
+        assert_equal 3, data["questions"].size
+        assert_equal %w[table-guests season-mood warmth-scale], data["questions"].map { |q| q["slug"] }
       end
 
       test "GET /api/v1/special_dates/:slug returns 404 for unknown slug" do
@@ -99,7 +99,7 @@ module Api
         assert_response :not_found
       end
 
-      test "POST /api/v1/letters persists special_date and encrypted prompt answers" do
+      test "POST /api/v1/letters persists special_date and encrypted question answers" do
         post "/api/v1/letters", params: {
           letter: {
             title: "Christmas",
@@ -109,10 +109,10 @@ module Api
             timezone: "UTC",
             language: "en",
             special_date_slug: "christmas-spec",
-            prompt_answers_attributes: [
-              { prompt_slug: "table-guests", value: "Mom and Sofia" },
-              { prompt_slug: "season-mood", value: "warm" },
-              { prompt_slug: "warmth-scale", value: 5 }
+            question_answers_attributes: [
+              { question_slug: "table-guests", value: "Mom and Sofia" },
+              { question_slug: "season-mood", value: "warm" },
+              { question_slug: "warmth-scale", value: 5 }
             ]
           }
         }, as: :json
@@ -121,13 +121,13 @@ module Api
         data = response.parsed_body["data"]
         assert_equal "christmas-spec", data["specialDate"]["slug"]
         assert_equal VALID_SVG, data["specialDate"]["iconSvg"]
-        assert_equal 3, data["promptAnswers"].size
-        assert_equal({ "text" => "Mom and Sofia" }, data["promptAnswers"][0]["answer"])
-        assert_equal({ "value" => "warm", "label" => "Warm" }, data["promptAnswers"][1]["answer"])
-        assert_equal(5, data["promptAnswers"][2]["answer"]["value"])
+        assert_equal 3, data["questionAnswers"].size
+        assert_equal({ "text" => "Mom and Sofia" }, data["questionAnswers"][0]["answer"])
+        assert_equal({ "value" => "warm", "label" => "Warm" }, data["questionAnswers"][1]["answer"])
+        assert_equal(5, data["questionAnswers"][2]["answer"]["value"])
       end
 
-      test "POST /api/v1/letters persists default scale value when scale prompt is not submitted" do
+      test "POST /api/v1/letters does not persist unanswered scale question when not submitted" do
         post "/api/v1/letters", params: {
           letter: {
             title: "Christmas",
@@ -137,19 +137,17 @@ module Api
             timezone: "UTC",
             language: "en",
             special_date_slug: "christmas-spec",
-            prompt_answers_attributes: [
-              { prompt_slug: "table-guests", value: "Mom and Sofia" }
+            question_answers_attributes: [
+              { question_slug: "table-guests", value: "Mom and Sofia" }
             ]
           }
         }, as: :json
 
         assert_response :created
         data = response.parsed_body["data"]
-        scale_answer = data["promptAnswers"].find { |a| a["promptSlug"] == "warmth-scale" }
-        assert_not_nil scale_answer
-        assert_equal 3, scale_answer["answer"]["value"]
-        assert_equal 1, scale_answer["answer"]["min"]
-        assert_equal 5, scale_answer["answer"]["max"]
+        assert_equal 1, data["questionAnswers"].size
+        scale_answer = data["questionAnswers"].find { |a| a["questionSlug"] == "warmth-scale" }
+        assert_nil scale_answer
       end
 
       test "POST /api/v1/letters rejects invalid radio option with 422" do
@@ -162,8 +160,8 @@ module Api
             timezone: "UTC",
             language: "en",
             special_date_slug: "christmas-spec",
-            prompt_answers_attributes: [
-              { prompt_slug: "season-mood", value: "nonexistent-option" }
+            question_answers_attributes: [
+              { question_slug: "season-mood", value: "nonexistent-option" }
             ]
           }
         }, as: :json

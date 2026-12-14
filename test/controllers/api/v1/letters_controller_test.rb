@@ -413,7 +413,7 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "POST /api/v1/letters creates an authenticated special date letter with custom title and prompt answers" do
+  test "POST /api/v1/letters creates an authenticated special date letter with custom title and question answers" do
     special_date = SpecialDate.create!(
       slug: "composer-christmas",
       title: { "en" => "Christmas", "es" => "Navidad" },
@@ -452,9 +452,9 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
         timezone: "UTC",
         language: "en",
         special_date_slug: special_date.slug,
-        prompt_answers_attributes: [
-          { prompt_slug: "holiday-gratitude", value: "Family dinners and quiet mornings" },
-          { prompt_slug: "holiday-warmth", value: 4 }
+        question_answers_attributes: [
+          { question_slug: "holiday-gratitude", value: "Family dinners and quiet mornings" },
+          { question_slug: "holiday-warmth", value: 4 }
         ]
       }
     }
@@ -466,8 +466,34 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
     assert_equal @user_email, data["email"]
     assert_equal "My Custom Christmas 2026 Note", data["title"]
     assert_equal special_date.slug, data.dig("specialDate", "slug")
-    assert_equal 2, data["promptAnswers"].size
-    assert_equal({ "text" => "Family dinners and quiet mornings" }, data["promptAnswers"].first["answer"])
-    assert_equal({ "value" => 4, "min" => 1, "max" => 5 }, data["promptAnswers"].second["answer"])
+    assert_equal 2, data["questionAnswers"].size
+    assert_equal({ "text" => "Family dinners and quiet mornings" }, data["questionAnswers"].first["answer"])
+    assert_equal({ "value" => 4, "min" => 1, "max" => 5 }, data["questionAnswers"].second["answer"])
+  end
+
+  test "POST /api/v1/letters/:id/predictions breaks seal on a delivered letter without predictions or emotional snapshot" do
+    delivered = Letter.new(
+      title: "Simple Delivered Note",
+      content: "Dear future self, no predictions and no scales this time—just a quiet reminder to pause and breathe.",
+      email: @user_email,
+      status: "delivered",
+      scheduled_at: 1.day.ago,
+      delivered_at: 1.day.ago,
+      timezone: "UTC",
+      language: "en"
+    )
+    delivered.save!(validate: false)
+
+    post "/api/v1/letters/#{delivered.id}/predictions",
+         params: { is_wax_broken: true, predictions: [] },
+         headers: @auth_headers,
+         as: :json
+
+    json = assert_resource_response(expected_status: :ok)
+    data = json["data"]
+    assert_equal true, data["isWaxBroken"]
+    assert_nil data["emotionalSnapshot"]
+    assert_nil data["revealHappiness"]
+    assert_empty data["predictions"]
   end
 end
