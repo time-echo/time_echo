@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -173,6 +173,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_000002) do
     t.index ["slug"], name: "index_inspirations_on_slug", unique: true
   end
 
+  create_table "letter_question_answers", force: :cascade do |t|
+    t.bigint "letter_id", null: false
+    t.bigint "special_date_question_id"
+    t.string "question_slug", null: false
+    t.string "question_type", null: false
+    t.text "question_snapshot", null: false
+    t.text "answer", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["letter_id", "position"], name: "index_letter_question_answers_on_letter_id_and_position"
+    t.index ["letter_id", "special_date_question_id"], name: "index_letter_question_answers_unique_per_question", unique: true, where: "(special_date_question_id IS NOT NULL)"
+    t.index ["letter_id"], name: "index_letter_question_answers_on_letter_id"
+    t.index ["special_date_question_id"], name: "index_letter_question_answers_on_special_date_question_id"
+  end
+
   create_table "letters", force: :cascade do |t|
     t.string "email", null: false
     t.string "title"
@@ -190,8 +206,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_000002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "stamp_id"
+    t.bigint "special_date_id"
+    t.text "note"
     t.index ["email"], name: "index_letters_on_email"
     t.index ["scheduled_at"], name: "index_letters_on_scheduled_at"
+    t.index ["special_date_id"], name: "index_letters_on_special_date_id"
     t.index ["stamp_id"], name: "index_letters_on_stamp_id"
     t.index ["status"], name: "index_letters_on_status"
   end
@@ -230,6 +249,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_000002) do
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_session_tokens_on_email"
     t.index ["token"], name: "index_session_tokens_on_token", unique: true
+  end
+
+  create_table "special_date_questions", force: :cascade do |t|
+    t.bigint "special_date_id", null: false
+    t.string "slug", null: false
+    t.jsonb "question", default: {}, null: false
+    t.string "question_type", default: "textarea", null: false
+    t.jsonb "options", default: [], null: false
+    t.jsonb "config", default: {}, null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["special_date_id", "active", "position"], name: "index_sd_questions_on_sd_id_active_position"
+    t.index ["special_date_id", "slug"], name: "index_special_date_questions_on_special_date_id_and_slug", unique: true
+    t.index ["special_date_id"], name: "index_special_date_questions_on_special_date_id"
+  end
+
+  create_table "special_dates", force: :cascade do |t|
+    t.string "slug", null: false
+    t.jsonb "title", default: {}, null: false
+    t.jsonb "description", default: {}, null: false
+    t.jsonb "letter_placeholder", default: {}, null: false
+    t.string "category", null: false
+    t.text "icon_svg", null: false
+    t.integer "default_month"
+    t.integer "default_day"
+    t.string "country_code", limit: 2
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active", "position"], name: "index_special_dates_on_active_and_position"
+    t.index ["category"], name: "index_special_dates_on_category"
+    t.index ["country_code"], name: "index_special_dates_on_country_code"
+    t.index ["default_month", "default_day"], name: "index_special_dates_on_default_month_and_default_day"
+    t.index ["slug"], name: "index_special_dates_on_slug", unique: true
+    t.check_constraint "default_month IS NULL AND default_day IS NULL OR default_month >= 1 AND default_month <= 12 AND default_day >= 1 AND default_day <= 31", name: "special_dates_valid_default_month_day"
   end
 
   create_table "stamp_categories", force: :cascade do |t|
@@ -272,8 +329,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_000002) do
 
   add_foreign_key "emotional_snapshots", "letters"
   add_foreign_key "identities", "users"
+  add_foreign_key "letter_question_answers", "letters", on_delete: :cascade
+  add_foreign_key "letter_question_answers", "special_date_questions", on_delete: :nullify
+  add_foreign_key "letters", "special_dates", on_delete: :nullify
   add_foreign_key "letters", "stamps", on_delete: :restrict
   add_foreign_key "oauth_states", "users"
   add_foreign_key "predictions", "letters"
+  add_foreign_key "special_date_questions", "special_dates", on_delete: :cascade
   add_foreign_key "stamps", "stamp_categories"
 end

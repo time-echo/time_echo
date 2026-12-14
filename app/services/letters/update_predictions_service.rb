@@ -43,8 +43,8 @@ module Letters
         update_predictions!(letter)
 
         Analytics::TrackEventService.call("letter_opened", { letter_id: letter.id, email: letter.email }) if was_unopened && letter.opened_at.present?
-        Analytics::TrackEventService.call("prediction_completion", { letter_id: letter.id, email: letter.email })
-        Analytics::TrackEventService.call("emotional_snapshot_completion", { letter_id: letter.id, email: letter.email })
+        Analytics::TrackEventService.call("prediction_completion", { letter_id: letter.id, email: letter.email }) if letter.predictions.any?
+        Analytics::TrackEventService.call("emotional_snapshot_completion", { letter_id: letter.id, email: letter.email }) if letter.emotional_snapshot.present? && letter.reveal_happiness.present?
       end
 
       Analytics::PosthogService.track(

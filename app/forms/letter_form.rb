@@ -9,6 +9,7 @@ class LetterForm
   attribute :timezone, :string, default: -> { Time.zone&.name || "America/Bogota" }
   attribute :language, :string, default: -> { I18n.locale.to_s }
   attribute :stamp_slug, :string
+  attribute :special_date_slug, :string
 
   attribute :prediction_city, :string
   attribute :prediction_salary, :string
@@ -17,9 +18,9 @@ class LetterForm
   attribute :prediction_achievement, :string
   attribute :prediction_happiness, :string
 
-  attribute :happiness_level, :integer, default: 5
-  attribute :anxiety_level, :integer, default: 5
-  attribute :motivation_level, :integer, default: 5
+  attribute :happiness_level, :integer
+  attribute :anxiety_level, :integer
+  attribute :motivation_level, :integer
 
   validates :title, presence: true, length: { minimum: 3, maximum: 100 }, content_structure: true
   validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
@@ -30,10 +31,11 @@ class LetterForm
   validate :valid_iana_timezone
   validate :creation_limit_not_exceeded
   validate :validate_stamp_availability
+  validate :validate_special_date_and_questions
 
-  validates :happiness_level, presence: true, numericality: { only_integer: true, in: 1..10 }
-  validates :anxiety_level, presence: true, numericality: { only_integer: true, in: 1..10 }
-  validates :motivation_level, presence: true, numericality: { only_integer: true, in: 1..10 }
+  validates :happiness_level, numericality: { only_integer: true, in: 1..10 }, allow_nil: true
+  validates :anxiety_level, numericality: { only_integer: true, in: 1..10 }, allow_nil: true
+  validates :motivation_level, numericality: { only_integer: true, in: 1..10 }, allow_nil: true
 
   attr_reader :letter
 
@@ -43,6 +45,13 @@ class LetterForm
     legacy_stamp = attrs.delete(:stamp_id)
     camel_stamp = attrs.delete(:stampId)
     attrs[:stamp_slug] ||= legacy_stamp || camel_stamp
+
+    camel_sd = attrs.delete(:specialDateSlug)
+    attrs[:special_date_slug] ||= camel_sd
+
+    @raw_question_answers = normalize_raw_question_answers(
+      attrs.delete(:question_answers_attributes) || attrs.delete(:questionAnswers)
+    )
 
     snap = attrs.delete(:emotional_snapshot_attributes)
     if snap.present?
@@ -97,6 +106,10 @@ class LetterForm
     self.stamp_slug ||= val
   end
 
+  def question_answers_attributes=(answers)
+    @raw_question_answers = normalize_raw_question_answers(answers)
+  end
+
   def parsed_utc_scheduled_at
     val = scheduled_at
     return nil if val.blank?
@@ -131,14 +144,17 @@ class LetterForm
         timezone: timezone.presence || "UTC",
         language: language.presence || I18n.locale.to_s,
         status: "pending",
-        stamp: resolved_stamp
+        stamp: resolved_stamp,
+        special_date: resolved_special_date
       )
 
-      @letter.build_emotional_snapshot(
-        happiness_level: happiness_level,
-        anxiety_level: anxiety_level,
-        motivation_level: motivation_level
-      )
+      if any_emotional_snapshot?
+        @letter.build_emotional_snapshot(
+          happiness_level: happiness_level || 1,
+          anxiety_level: anxiety_level || 1,
+          motivation_level: motivation_level || 1
+        )
+      end
 
       build_prediction("city", prediction_city)
       build_prediction("salary", prediction_salary)
@@ -147,10 +163,14 @@ class LetterForm
       build_prediction("achievement", prediction_achievement)
       build_prediction("happiness", prediction_happiness)
 
+      build_question_answers
+
       @letter.save!
 
       Analytics::TrackEventService.call("letter_created", { email: email })
-      Analytics::TrackEventService.call("emotional_snapshot_completed", { email: email })
+      if any_emotional_snapshot?
+        Analytics::TrackEventService.call("emotional_snapshot_completed", { email: email })
+      end
       if any_predictions?
         Analytics::TrackEventService.call("predictions_completed", { email: email })
       end
@@ -183,9 +203,92 @@ class LetterForm
     end
   end
 
+  def resolved_special_date
+    return @resolved_special_date if defined?(@resolved_special_date)
+
+    @resolved_special_date = if special_date_slug.present?
+      SpecialDate.includes(:questions).find_by(slug: special_date_slug.to_s.strip)
+    end
+  end
+
+  def normalize_raw_question_answers(raw)
+    return [] if raw.blank?
+
+    list = raw.is_a?(Hash) ? raw.values : Array(raw)
+    list.filter_map do |entry|
+      next unless entry.is_a?(Hash) || entry.respond_to?(:to_h)
+
+      h = entry.to_h.with_indifferent_access
+      slug = (h[:question_slug] || h[:questionSlug]).to_s.strip
+      next if slug.blank?
+
+      { question_slug: slug, value: h[:value] }
+    end
+  end
+
+  def validate_special_date_and_questions
+    @prepared_question_answers = []
+
+    if special_date_slug.blank?
+      if (@raw_question_answers || []).any?
+        errors.add(:special_date_slug, "is required when submitting question answers")
+      end
+      return
+    end
+
+    sd = resolved_special_date
+    if sd.nil?
+      errors.add(:special_date_slug, :invalid)
+      return
+    elsif !sd.active?
+      errors.add(:special_date_slug, :unavailable)
+      return
+    end
+
+    questions_by_slug = sd.questions.select(&:active?).index_by(&:slug)
+    effective_locale = language.presence || I18n.locale.to_s
+    seen = Set.new
+
+    (@raw_question_answers || []).each do |item|
+      slug = item[:question_slug]
+      next if seen.include?(slug)
+
+      seen.add(slug)
+      question = questions_by_slug[slug]
+      if question.nil?
+        errors.add(:question_answers, "question '#{slug}' is not valid for this special date")
+        next
+      end
+
+      normalized, err = question.normalize_answer(item[:value], effective_locale)
+      if err.present?
+        errors.add(:question_answers, "question '#{slug}' #{err}")
+      elsif normalized.present?
+        @prepared_question_answers << {
+          special_date_question: question,
+          question_slug: question.slug,
+          question_type: question.question_type,
+          question_snapshot: question.localized_question(effective_locale),
+          answer: normalized.to_json,
+          position: question.position
+        }
+      end
+    end
+  end
+
+  def build_question_answers
+    (@prepared_question_answers || []).each do |attrs|
+      @letter.question_answers.build(attrs)
+    end
+  end
+
   def build_prediction(category, text)
     return if text.blank?
     @letter.predictions.build(category: category, prediction: text)
+  end
+
+  def any_emotional_snapshot?
+    [ happiness_level, anxiety_level, motivation_level ].any?(&:present?)
   end
 
   def any_predictions?
