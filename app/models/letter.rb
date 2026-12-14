@@ -7,7 +7,7 @@ class Letter < ApplicationRecord
   belongs_to :stamp, optional: true
   belongs_to :special_date, optional: true
   has_many :predictions, dependent: :destroy
-  has_many :prompt_answers, class_name: "LetterPromptAnswer", dependent: :destroy
+  has_many :prompt_answers, class_name: "LetterQuestionAnswer", dependent: :destroy
   has_one :emotional_snapshot, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }

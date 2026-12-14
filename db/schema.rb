@@ -173,7 +173,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.index ["slug"], name: "index_inspirations_on_slug", unique: true
   end
 
-  create_table "letter_prompt_answers", force: :cascade do |t|
+  create_table "letter_question_answers", force: :cascade do |t|
     t.bigint "letter_id", null: false
     t.bigint "special_date_question_id"
     t.string "prompt_slug", null: false
@@ -183,10 +183,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["letter_id", "position"], name: "index_letter_prompt_answers_on_letter_id_and_position"
-    t.index ["letter_id", "special_date_question_id"], name: "index_letter_prompt_answers_unique_per_question", unique: true, where: "(special_date_question_id IS NOT NULL)"
-    t.index ["letter_id"], name: "index_letter_prompt_answers_on_letter_id"
-    t.index ["special_date_question_id"], name: "index_letter_prompt_answers_on_special_date_question_id"
+    t.index ["letter_id", "position"], name: "index_letter_question_answers_on_letter_id_and_position"
+    t.index ["letter_id", "special_date_question_id"], name: "index_letter_question_answers_unique_per_question", unique: true, where: "(special_date_question_id IS NOT NULL)"
+    t.index ["letter_id"], name: "index_letter_question_answers_on_letter_id"
+    t.index ["special_date_question_id"], name: "index_letter_question_answers_on_special_date_question_id"
   end
 
   create_table "letters", force: :cascade do |t|
@@ -329,8 +329,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
 
   add_foreign_key "emotional_snapshots", "letters"
   add_foreign_key "identities", "users"
-  add_foreign_key "letter_prompt_answers", "letters", on_delete: :cascade
-  add_foreign_key "letter_prompt_answers", "special_date_questions", on_delete: :nullify
+  add_foreign_key "letter_question_answers", "letters", on_delete: :cascade
+  add_foreign_key "letter_question_answers", "special_date_questions", on_delete: :nullify
   add_foreign_key "letters", "special_dates", on_delete: :nullify
   add_foreign_key "letters", "stamps", on_delete: :restrict
   add_foreign_key "oauth_states", "users"

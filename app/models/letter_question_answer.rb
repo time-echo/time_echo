@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class LetterPromptAnswer < ApplicationRecord
+class LetterQuestionAnswer < ApplicationRecord
   encrypts :question_snapshot
   encrypts :answer
 

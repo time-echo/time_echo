@@ -1,5 +1,5 @@
 # Reset tables to avoid duplication
-LetterPromptAnswer.delete_all
+LetterQuestionAnswer.delete_all
 Prediction.delete_all
 EmotionalSnapshot.delete_all
 AnalyticsEvent.delete_all

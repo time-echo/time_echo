@@ -5,7 +5,7 @@ class SpecialDateQuestion < ApplicationRecord
   MAX_TEXT_LENGTH = 1000
 
   belongs_to :special_date
-  has_many :letter_prompt_answers, dependent: :nullify
+  has_many :letter_question_answers, dependent: :nullify
 
   validates :slug, presence: true,
                    uniqueness: { scope: :special_date_id, case_sensitive: false },
