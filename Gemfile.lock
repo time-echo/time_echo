@@ -198,7 +198,7 @@ GEM
     pg (1.7.1)
     pg (1.7.1-x64-mingw-ucrt)
     pg (1.7.1-x86_64-linux)
-    posthog-ruby (3.34.4)
+    posthog-ruby (3.46.1)
       concurrent-ruby (~> 1)
     pp (0.6.4)
       prettyprint
@@ -450,7 +450,7 @@ CHECKSUMS
   pg (1.7.1) sha256=e03adf331a67554b3123289a562878089f630d434a00c6980098ef54c2a70f42
   pg (1.7.1-x64-mingw-ucrt) sha256=e565b8885ad3f887e5548b21aad8dc344817ff73284a8673d792d54836cb188e
   pg (1.7.1-x86_64-linux) sha256=38fb454ea0858eb76585c93807bfc4c7660d8edca7f098cdb422368511ba5c2f
-  posthog-ruby (3.34.4) sha256=4e33ddeea4b065bdea11cbfc766344b3b0bfddb416d0c8c1a7efce61c36b0686
+  posthog-ruby (3.46.1) sha256=5f9c965c711ab43704a1080d9630b247abefb46d55ab33949a3318c63bf14175
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
   prettyprint (0.2.1) sha256=d555d57ea6d7cf001d4774b693546a6bd88bec1e778ddffb5c60b68ceec4b7d4
   prism (2.2.0) sha256=34e8bfae4d247e14d24e21b3db8486745d3e6683582d5103ceff6372f674d1c1
