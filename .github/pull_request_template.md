@@ -1,34 +1,22 @@
 ## Summary
 
-<!-- Provide a concise explanation of what this PR does and the business/product value it adds. -->
+Briefly describe what this PR changes and why.
+
+## Related issue
+
+Closes #
 
 ## Changes
 
-<!-- List the high-level code or design modifications introduced by this PR. -->
+- 
 
--
+## Testing
 
-## Testing Notes
+- [ ] Existing tests pass
+- [ ] New/updated tests added
+- [ ] Manually verified
 
-<!-- Detail how this change was tested, including commands run, browser checks, or automated tests. -->
+## Checklist
 
--
-
-## Breaking Changes
-
-<!-- List any breaking migrations, configuration updates, or environment variable modifications. -->
-
-- [ ] Yes (Explain: )
-- [ ] No
-
-## Commits
-
-<!-- List all commits contained in this branch. -->
-
--
-
-## Differences against `main`
-
-<!-- Summarize key differences or schema changes compared to the main branch. -->
-
--
+- [ ] Conventional commit message used
+- [ ] Docs updated (if applicable)
