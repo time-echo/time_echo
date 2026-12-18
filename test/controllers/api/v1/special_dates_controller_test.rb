@@ -60,7 +60,9 @@ module Api
         )
       end
 
-      test "GET /api/v1/special_dates/upcoming returns dated before open dates" do
+      test "GET /api/v1/special_dates/upcoming returns special dates ordered by position" do
+        @anniversary.update!(position: 0)
+
         get "/api/v1/special_dates/upcoming", params: { locale: "es" }
         assert_response :ok
 
@@ -68,6 +70,7 @@ module Api
         slugs = body["data"].map { |d| d["slug"] }
         assert_includes slugs, "christmas-spec"
         assert_includes slugs, "anniversary-spec"
+        assert_operator slugs.index("anniversary-spec"), :<, slugs.index("christmas-spec")
 
         christmas_entry = body["data"].find { |d| d["slug"] == "christmas-spec" }
         assert_equal "Navidad", christmas_entry["title"]

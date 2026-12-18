@@ -8,6 +8,7 @@ ICON_SVG_VALENTINES_DAY = '<svg viewBox="0 0 56 56" fill="none" xmlns="http://ww
 ICON_SVG_MOTHERS_DAY = '<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M28 46V27" stroke="#4E7A5B" stroke-width="1.7" stroke-linecap="round"/><path d="M28 38C21.5 38 17 34 17 29C22 29 26.5 32.5 28 38Z" fill="#8DB996" fill-opacity="0.65" stroke="#4E7A5B" stroke-width="1.4"/><path d="M28 34C34.5 34 39 30 39 25C34 25 29.5 28.5 28 34Z" fill="#8DB996" fill-opacity="0.65" stroke="#4E7A5B" stroke-width="1.4"/><circle cx="28" cy="15" r="5.5" fill="#F2A7B3" fill-opacity="0.8" stroke="#B65B6E" stroke-width="1.3"/><circle cx="21" cy="20" r="5" fill="#F6C1C8" fill-opacity="0.85" stroke="#B65B6E" stroke-width="1.3"/><circle cx="35" cy="20" r="5" fill="#F6C1C8" fill-opacity="0.85" stroke="#B65B6E" stroke-width="1.3"/><circle cx="28" cy="20" r="3.5" fill="#F2C864" stroke="#B47C24" stroke-width="1.2"/></svg>'
 ICON_SVG_GRADUATION_SEASON = '<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="28,13 46,22 28,31 10,22" fill="#4F7396" fill-opacity="0.35" stroke="#2C485E" stroke-width="1.5" stroke-linejoin="round"/><path d="M17 26V36C17 39.2 21.8 41.5 28 41.5C34.2 41.5 39 39.2 39 36V26" fill="#7AA0C4" fill-opacity="0.22" stroke="#2C485E" stroke-width="1.5" stroke-linecap="round"/><path d="M44 23V36" stroke="#C98D32" stroke-width="1.7" stroke-linecap="round"/><circle cx="44" cy="38" r="2.5" fill="#E6AE4C" stroke="#A66E1B" stroke-width="1.2"/><path d="M28 22L44 23" stroke="#C98D32" stroke-width="1.4" stroke-linecap="round"/></svg>'
 ICON_SVG_ANNIVERSARY = '<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="22.5" cy="30" r="10.5" fill="#F6C86E" fill-opacity="0.22" stroke="#B47C1A" stroke-width="1.7"/><circle cx="33.5" cy="30" r="10.5" fill="#F2A7B3" fill-opacity="0.22" stroke="#8E2818" stroke-width="1.7"/><path d="M28 11L29.3 14.2L32.5 15.5L29.3 16.8L28 20L26.7 16.8L23.5 15.5L26.7 14.2L28 11Z" fill="#C84648"/></svg>'
+ICON_SVG_BIRTHDAY = '<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="13" y="29" width="30" height="15" rx="3" fill="#FCE3E1" stroke="#B9545B" stroke-width="1.5"/><path d="M13 35C16 37.2 19 37.2 22 35C25 32.8 28 32.8 31 35C34 37.2 37 37.2 40 35C41.2 34.1 42.1 33.8 43 33.8" stroke="#C84648" stroke-width="1.4" stroke-linecap="round"/><path d="M10 44H46" stroke="#8E2818" stroke-width="1.6" stroke-linecap="round"/><rect x="25.5" y="19" width="5" height="10" rx="1.2" fill="#F6C86E" fill-opacity="0.7" stroke="#B47C1A" stroke-width="1.4"/><path d="M28 11.5C28 11.5 31 14.5 31 16.6C31 18.2 29.7 19.2 28 19.2C26.3 19.2 25 18.2 25 16.6C25 14.5 28 11.5 28 11.5Z" fill="#E6B245" stroke="#B47C1A" stroke-width="1.2"/><circle cx="16" cy="20" r="1.6" fill="#E89296"/><circle cx="40" cy="18" r="1.8" fill="#E6B245"/></svg>'
 ICON_SVG_DEFAULT = '<svg viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="11" y="14" width="34" height="30" rx="3" fill="#E8DFCE" stroke="#2C485E" stroke-width="1.5"/><path d="M11 23H45" stroke="#2C485E" stroke-width="1.5"/><path d="M20 10V17M36 10V17" stroke="#8E2818" stroke-width="1.7" stroke-linecap="round"/><circle cx="28" cy="33" r="4" fill="#8E2818" fill-opacity="0.3"/></svg>'
 
 SPECIAL_DATES_CATALOG = [
@@ -441,6 +442,90 @@ SPECIAL_DATES_CATALOG = [
           "es" => "¿Qué pequeño detalle de este último año nunca quieres olvidar?"
         },
         question_type: "textarea"
+      }
+    ]
+  },
+  {
+    slug: "birthday",
+    title: { "en" => "Birthday", "es" => "Cumpleaños" },
+    description: {
+      "en" => "Pause on your personal new year to capture who you are right now and what you hope to grow into next.",
+      "es" => "Haz una pausa en tu año nuevo personal para guardar quién eres hoy y en quién esperas convertirte."
+    },
+    letter_placeholder: {
+      "en" => "Dear future self, on this birthday...\nWhat does this age feel like right now? What are you proud of surviving, learning, or becoming over this past trip around the sun?",
+      "es" => "Querido yo del futuro, en este cumpleaños...\n¿Cómo se siente esta edad hoy? ¿De qué te sientes orgulloso/a de haber superado, aprendido o construido en esta última vuelta al sol?"
+    },
+    category: "celebration",
+    icon_svg: ICON_SVG_BIRTHDAY,
+    default_month: nil,
+    default_day: nil,
+    questions: [
+      {
+        slug: "birthday-age-chapter",
+        question: {
+          "en" => "If this year of your life had a chapter title, what would it be?",
+          "es" => "Si este año de tu vida tuviera el título de un capítulo, ¿cuál sería?"
+        },
+        question_type: "text",
+        config: {
+          "placeholder" => { "en" => "e.g., The Year of Starting Over, Finding My Pace...", "es" => "Ej., El año de volver a empezar, Encontrando mi ritmo..." },
+          "max_length" => 140
+        }
+      },
+      {
+        slug: "birthday-feeling",
+        question: {
+          "en" => "How does turning this age feel right now?",
+          "es" => "¿Cómo se siente cumplir esta edad en este momento?"
+        },
+        question_type: "radio",
+        options: [
+          { "value" => "grateful", "label" => { "en" => "Grateful & grounded", "es" => "Agradecido/a y sereno/a" } },
+          { "value" => "excited", "label" => { "en" => "Excited for what's ahead", "es" => "Ilusionado/a por lo que viene" } },
+          { "value" => "reflective", "label" => { "en" => "Quiet & reflective", "es" => "Tranquilo/a y reflexivo/a" } },
+          { "value" => "unsure", "label" => { "en" => "Still figuring it out", "es" => "Aún descifrándolo" } }
+        ]
+      },
+      {
+        slug: "birthday-wishes",
+        question: {
+          "en" => "What do you want more of in the year ahead?",
+          "es" => "¿Qué quieres tener más presente en el año que comienza?"
+        },
+        question_type: "checkbox",
+        options: [
+          { "value" => "peace", "label" => { "en" => "Peace of mind", "es" => "Paz mental" } },
+          { "value" => "adventure", "label" => { "en" => "New experiences & adventure", "es" => "Nuevas experiencias y aventura" } },
+          { "value" => "connection", "label" => { "en" => "Deeper relationships", "es" => "Vínculos más profundos" } },
+          { "value" => "growth", "label" => { "en" => "Personal & creative growth", "es" => "Crecimiento personal y creativo" } }
+        ],
+        config: { "max_selections" => 3 }
+      },
+      {
+        slug: "birthday-fulfillment-scale",
+        question: {
+          "en" => "How true to yourself do you feel as you step into this new age?",
+          "es" => "¿Qué tan fiel a ti mismo/a te sientes al entrar en esta nueva edad?"
+        },
+        question_type: "scale",
+        config: {
+          "min" => 1,
+          "max" => 5,
+          "min_label" => { "en" => "Still searching", "es" => "Aún buscando" },
+          "max_label" => { "en" => "Deeply aligned", "es" => "Muy alineado/a" }
+        }
+      },
+      {
+        slug: "birthday-wish-for-next-year",
+        question: {
+          "en" => "What is one wish or reminder you want to read on your next birthday?",
+          "es" => "¿Cuál es un deseo o recordatorio que quieres leer en tu próximo cumpleaños?"
+        },
+        question_type: "textarea",
+        config: {
+          "placeholder" => { "en" => "Write something honest for the person you'll be a year from today...", "es" => "Escribe algo honesto para la persona que serás dentro de un año..." }
+        }
       }
     ]
   }
