@@ -22,7 +22,9 @@ module SpecialDates
         .by_category(@category)
         .ordered
 
-      entries = scope.map do |sd|
+      scope = scope.limit(@limit.to_i) if @limit.present?
+
+      scope.map do |sd|
         occ = OccurrenceCalculator.next_occurrence(
           default_month: sd.default_month,
           default_day: sd.default_day,
@@ -34,17 +36,6 @@ module SpecialDates
           days_until: occ[:days_until]
         )
       end
-
-      sorted = entries.sort_by do |entry|
-        [
-          entry.days_until.nil? ? 1 : 0,
-          entry.days_until || 0,
-          entry.special_date.position,
-          entry.special_date.id
-        ]
-      end
-
-      @limit.present? ? sorted.first(@limit.to_i) : sorted
     end
   end
 end
