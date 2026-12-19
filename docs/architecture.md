@@ -538,8 +538,9 @@ All endpoints adhere to one of three JSON envelopes with keys camelized in `came
 | `GET` | `/api-docs` | `Rswag::Ui::Engine` | `200 OK` | Interactive Swagger UI API documentation |
 | `GET` | `/api-docs/v1/swagger.yaml` | `Rswag::Api::Engine` | `200 OK` | OpenAPI 3.0.3 specification document |
 | `GET` | `/api/v1/letters` | `Api::V1::LettersController#index` | `200 OK` | Paginated scope via `UserTimelineQuery` (with status filters & pagination) |
-| `POST` | `/api/v1/letters` | `Api::V1::LettersController#create` | `201 Created` | `Letters::CreateService.call(...)` (supports `stamp_slug` / `stamp_id`) |
+| `POST` | `/api/v1/letters` | `Api::V1::LettersController#create` | `201 Created` | `Letters::CreateService.call(...)` (supports `stamp_slug`, `special_date_slug`, `question_answers_attributes`) |
 | `GET` | `/api/v1/letters/:id` | `Api::V1::LettersController#show` | `200 OK` | `Letters::AccessService.call(...)` |
+| `PATCH` | `/api/v1/letters/:id` | `Api::V1::LettersController#update` | `200 OK` | Adds or updates a post-delivery `note` on a delivered/opened capsule |
 | `DELETE` | `/api/v1/letters/:id` | `Api::V1::LettersController#destroy` | `204 No Content` | `Letters::DestroyService.call(...)` (deletes archived letters) |
 | `POST` | `/api/v1/letters/:letter_id/predictions` | `Api::V1::LetterPredictionsController#update` | `200 OK` | Updates predictions and emotional deltas for delivered capsules |
 | `POST` | `/api/v1/letters/:id/archive` | `Api::V1::Letters::ArchivesController#create` | `200 OK` | Archives capsule from active timeline |
@@ -547,13 +548,27 @@ All endpoints adhere to one of three JSON envelopes with keys camelized in `came
 | `GET` | `/api/v1/stamps` | `Api::V1::StampsController#index` | `200 OK` | Stamp catalog with `q` search, `category` filter, `status` filter, and Pagy pagination |
 | `GET` | `/api/v1/stamps/:slug` | `Api::V1::StampsController#show` | `200 OK` | Single stamp details and SVG content |
 | `GET` | `/api/v1/stamp_categories` | `Api::V1::StampCategoriesController#index` | `200 OK` | Active stamp categories ordered by position |
-| `POST` | `/api/v1/sessions` | `Api::V1::SessionsController#create` | `201 Created` | `Auth::RequestMagicLinkService.call(...)` (issues magic link token) |
+| `GET` | `/api/v1/inspirations` | `Api::V1::InspirationsController#index` | `200 OK` | Localized writing inspirations catalog with search, status filter, ETag, and pagination |
+| `GET` | `/api/v1/inspirations/:slug` | `Api::V1::InspirationsController#show` | `200 OK` | Single writing inspiration details |
+| `GET` | `/api/v1/special_dates` | `Api::V1::SpecialDatesController#index` | `200 OK` | Special dates catalog with `country`, `category`, `q`, `year`, and pagination |
+| `GET` | `/api/v1/special_dates/upcoming` | `Api::V1::SpecialDatesController#upcoming` | `200 OK` | `SpecialDates::UpcomingQuery.call(...)` ordered by next occurrence and position |
+| `GET` | `/api/v1/special_dates/:slug` | `Api::V1::SpecialDatesController#show` | `200 OK` | Single special date with active localized prompt questions |
+| `POST` | `/api/v1/sessions` | `Api::V1::SessionsController#create` | `201 Created` / `200 OK` | `Auth::PasswordLoginService` or `Auth::RequestMagicLinkService` |
 | `GET` | `/api/v1/sessions/:token` | `Api::V1::SessionsController#show` | `200 OK` | `Auth::AuthenticateTokenService.call(...)` (authenticates and invalidates token) |
 | `GET` | `/api/v1/sessions/me` | `Api::V1::SessionsController#me` | `200 OK` | Current authenticated session details |
 | `DELETE` | `/api/v1/sessions` | `Api::V1::SessionsController#destroy` | `204 No Content` | Destroys current session and cookies |
+| `POST` | `/api/v1/registrations` | `Api::V1::RegistrationsController#create` | `201 Created` | `Auth::RegisterService.call(...)` (email/password registration) |
+| `POST` | `/api/v1/password_resets` | `Api::V1::PasswordResetsController#create` | `200 OK` | `Auth::RequestPasswordResetService.call(...)` |
+| `PATCH` | `/api/v1/password_resets/:token` | `Api::V1::PasswordResetsController#update` | `200 OK` | `Auth::ResetPasswordService.call(...)` |
+| `POST` | `/api/v1/oauth_authorizations` | `Api::V1::OauthAuthorizationsController#create` | `201 Created` | `Oauth::BuildAuthorizationService.call(...)` (Google / Facebook) |
+| `POST` | `/api/v1/oauth_callbacks` | `Api::V1::OauthCallbacksController#create` | `200 OK` | `Oauth::CompleteLoginService.call(...)` |
 | `PATCH` | `/api/v1/account` | `Api::V1::AccountsController#update` | `200 OK` | Requests email update via confirmation token |
 | `DELETE` | `/api/v1/account` | `Api::V1::AccountsController#destroy` | `204 No Content` | `Settings::DestroyAccountService.call(...)` (full account purge) |
 | `GET` | `/api/v1/account/confirm_email` | `Api::V1::Accounts::EmailConfirmationsController#show` | `200 OK` | `Settings::ConfirmEmailUpdateService.call(...)` |
+| `PATCH` | `/api/v1/account/password` | `Api::V1::Accounts::PasswordsController#update` | `200 OK` | `Settings::UpdatePasswordService.call(...)` |
+| `GET` | `/api/v1/account/identities` | `Api::V1::Accounts::IdentitiesController#index` | `200 OK` | Lists linked OAuth identities for the current user |
+| `POST` | `/api/v1/account/identities` | `Api::V1::Accounts::IdentitiesController#create` | `201 Created` | `Oauth::LinkIdentityService.call(...)` |
+| `DELETE` | `/api/v1/account/identities/:provider` | `Api::V1::Accounts::IdentitiesController#destroy` | `204 No Content` | `Oauth::UnlinkIdentityService.call(...)` |
 | `*` | `/api/v1/*path` | `Api::V1::BaseController#route_not_found` | `404 Not Found` | Catch-all for undefined routes |
 
 ### 9.6 OpenAPI & Health Probes Architecture
