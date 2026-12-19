@@ -52,6 +52,10 @@ tags:
     description: Account email updates, email confirmations, and permanent vault deletion.
   - name: Stamps
     description: Catalog of digital postage stamps, philatelic categories, and vector SVG assets.
+  - name: Inspirations
+    description: Localized writing prompts to inspire future letters.
+  - name: Special Dates
+    description: Curated seasonal, national, and personal occasions (including Birthday) with structured prompt questions.
 
 paths:
   /health/liveness:
@@ -388,6 +392,286 @@ paths:
         '304':
           description: Content not modified since previous request (ETag matched).
 
+  /inspirations:
+    get:
+      summary: List writing inspirations
+      description: |
+        Returns a paginated catalog of localized writing inspirations.
+        Defaults to active inspirations unless `active` or `status` is specified. Supports HTTP caching via ETag.
+      tags:
+        - Inspirations
+      parameters:
+        - name: locale
+          in: query
+          description: Two-letter language code (`en`, `es`).
+          required: false
+          schema:
+            type: string
+            enum: [en, es]
+            default: en
+        - name: active
+          in: query
+          description: Filter by active flag (`true`, `false`, `all`).
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: Alias for `active` (`active`, `inactive`, `all`).
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          description: "Search text across localized inspiration prompts (aliases: `text`, `query`)."
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: perPage
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated list of inspirations.
+          headers:
+            ETag:
+              description: HTTP entity tag for cache validation.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspirationCollectionResponse'
+        '304':
+          description: Content not modified since previous request (ETag matched).
+
+  /inspirations/{slug}:
+    get:
+      summary: Get inspiration by slug
+      description: Returns a single localized writing inspiration. Supports HTTP caching via ETag.
+      tags:
+        - Inspirations
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [en, es]
+            default: en
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Single inspiration details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspirationSingleResponse'
+        '304':
+          description: Content not modified since previous request (ETag matched).
+        '404':
+          description: Inspiration not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /special_dates:
+    get:
+      summary: List special dates
+      description: |
+        Returns a paginated catalog of active special dates with next occurrence dates and question counts.
+        Supports filtering by country, category, search query, and target year, with HTTP ETag caching.
+      tags:
+        - Special Dates
+      parameters:
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [en, es]
+            default: en
+        - name: country
+          in: query
+          description: ISO 3166-1 alpha-2 country code (e.g. `US`, `CO`).
+          required: false
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: Special date category filter.
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          description: "Search text across title and description (alias: `query`)."
+          required: false
+          schema:
+            type: string
+        - name: year
+          in: query
+          description: Target year between 1970 and 2200 (defaults to current year).
+          required: false
+          schema:
+            type: integer
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: perPage
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated list of special dates.
+          headers:
+            ETag:
+              description: HTTP entity tag for cache validation.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpecialDateCollectionResponse'
+        '304':
+          description: Content not modified since previous request (ETag matched).
+
+  /special_dates/upcoming:
+    get:
+      summary: List upcoming special dates
+      description: |
+        Returns upcoming special dates ordered by next occurrence date and configured position (including recurring occasions and Birthday).
+        Supports filtering by country, category, and limit (1–50, default 12).
+      tags:
+        - Special Dates
+      parameters:
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [en, es]
+            default: en
+        - name: country
+          in: query
+          description: ISO 3166-1 alpha-2 country code.
+          required: false
+          schema:
+            type: string
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of entries to return (1 to 50).
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 12
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ordered list of upcoming special dates.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpecialDateUpcomingResponse'
+        '304':
+          description: Content not modified since previous request (ETag matched).
+
+  /special_dates/{slug}:
+    get:
+      summary: Get special date details
+      description: Returns a single active special date along with its active localized prompt questions.
+      tags:
+        - Special Dates
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [en, es]
+            default: en
+        - name: country
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: year
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Detailed special date with questions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpecialDateSingleResponse'
+        '304':
+          description: Content not modified since previous request (ETag matched).
+        '404':
+          description: Special date not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
   /letters:
     get:
       summary: List user letters
@@ -500,8 +784,8 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
 
     patch:
-      summary: Update letter
-      description: Updates editable fields of a draft letter.
+      summary: Update letter note
+      description: Adds or updates a post-delivery "Note from Today" on a delivered or opened letter. Returns 422 if the letter is still pending or queued.
       tags:
         - Letters
       security:
@@ -1267,6 +1551,16 @@ components:
             categorySlug:
               type: string
               example: small-things
+        note:
+          type: string
+          nullable: true
+          description: Optional post-delivery reflection note ("Note from Today").
+        specialDate:
+          $ref: '#/components/schemas/LetterSpecialDate'
+        questionAnswers:
+          type: array
+          items:
+            $ref: '#/components/schemas/LetterQuestionAnswer'
 
     EmotionalSnapshot:
       type: object
@@ -1359,6 +1653,25 @@ components:
           type: string
           description: Slug of active postage stamp to affix to the letter envelope.
           example: morning-coffee
+        specialDateSlug:
+          type: string
+          description: Optional slug of a special date associated with this capsule.
+          example: birthday
+        questionAnswersAttributes:
+          type: array
+          description: Optional prompt answers for the selected special date.
+          items:
+            type: object
+            properties:
+              questionSlug:
+                type: string
+                example: favorite-memory
+              value:
+                oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: string
         emotionalSnapshot:
           type: object
           properties:
@@ -1372,13 +1685,11 @@ components:
     LetterUpdateInput:
       type: object
       properties:
-        title:
+        note:
           type: string
-        content:
-          type: string
-        deliverAt:
-          type: string
-          format: date-time
+          nullable: true
+          description: Post-delivery reflection note ("Note from Today"). Passing blank clears the note.
+          example: Looking back, I am so glad I took that leap.
 
     PredictionInput:
       type: object
@@ -1534,3 +1845,274 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StampCategory'
+
+    InspirationItem:
+      type: object
+      required:
+        - slug
+        - text
+        - position
+        - active
+      properties:
+        slug:
+          type: string
+          example: what-makes-you-proud
+        text:
+          type: string
+          example: What is one thing you are proud of today that you hope not to forget?
+        position:
+          type: integer
+          example: 1
+        active:
+          type: boolean
+          example: true
+
+    InspirationCollectionResponse:
+      type: object
+      required:
+        - inspirations
+        - data
+      properties:
+        inspirations:
+          type: array
+          items:
+            $ref: '#/components/schemas/InspirationItem'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/InspirationItem'
+        meta:
+          type: object
+          properties:
+            page:
+              type: integer
+              example: 1
+            per_page:
+              type: integer
+              example: 20
+            total:
+              type: integer
+              example: 24
+            total_pages:
+              type: integer
+              example: 2
+
+    InspirationSingleResponse:
+      type: object
+      required:
+        - inspiration
+      properties:
+        inspiration:
+          $ref: '#/components/schemas/InspirationItem'
+
+    SpecialDateQuestion:
+      type: object
+      required:
+        - slug
+        - question
+        - questionType
+        - position
+      properties:
+        slug:
+          type: string
+          example: biggest-lesson
+        question:
+          type: string
+          example: What was the biggest lesson of this year?
+        questionType:
+          type: string
+          example: short_text
+        options:
+          type: array
+          nullable: true
+          items:
+            type: string
+        config:
+          type: object
+          nullable: true
+        position:
+          type: integer
+          example: 1
+
+    SpecialDateItem:
+      type: object
+      required:
+        - slug
+        - title
+        - category
+        - questionsCount
+        - position
+      properties:
+        slug:
+          type: string
+          example: birthday
+        title:
+          type: string
+          example: Birthday
+        description:
+          type: string
+          nullable: true
+        letterPlaceholder:
+          type: string
+          nullable: true
+        category:
+          type: string
+          example: personal
+        iconSvg:
+          type: string
+          nullable: true
+        countryCode:
+          type: string
+          nullable: true
+          example: null
+        defaultMonth:
+          type: integer
+          nullable: true
+          example: 12
+        defaultDay:
+          type: integer
+          nullable: true
+          example: 31
+        occurrenceDate:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-12-31"
+        daysUntil:
+          type: integer
+          nullable: true
+          example: 12
+        questionsCount:
+          type: integer
+          example: 4
+        position:
+          type: integer
+          example: 1
+
+    SpecialDateDetail:
+      allOf:
+        - $ref: '#/components/schemas/SpecialDateItem'
+        - type: object
+          properties:
+            questions:
+              type: array
+              items:
+                $ref: '#/components/schemas/SpecialDateQuestion'
+
+    SpecialDateCollectionResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpecialDateItem'
+        meta:
+          type: object
+          properties:
+            locale:
+              type: string
+              example: en
+            country:
+              type: string
+              nullable: true
+            year:
+              type: integer
+              example: 2026
+            page:
+              type: integer
+            per_page:
+              type: integer
+            total:
+              type: integer
+            total_pages:
+              type: integer
+
+    SpecialDateUpcomingResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpecialDateItem'
+        meta:
+          type: object
+          properties:
+            locale:
+              type: string
+              example: en
+            country:
+              type: string
+              nullable: true
+            limit:
+              type: integer
+              example: 12
+
+    SpecialDateSingleResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/SpecialDateDetail'
+        meta:
+          type: object
+          properties:
+            locale:
+              type: string
+              example: en
+            country:
+              type: string
+              nullable: true
+            year:
+              type: integer
+              example: 2026
+
+    LetterSpecialDate:
+      type: object
+      nullable: true
+      properties:
+        slug:
+          type: string
+          example: birthday
+        title:
+          type: string
+          example: Birthday
+        category:
+          type: string
+          example: personal
+        iconSvg:
+          type: string
+          nullable: true
+
+    LetterQuestionAnswer:
+      type: object
+      properties:
+        id:
+          type: string
+        questionSlug:
+          type: string
+          example: biggest-lesson
+        question:
+          type: string
+          example: What was the biggest lesson of this year?
+        questionType:
+          type: string
+          example: short_text
+        answer:
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+            - type: number
+            - type: boolean
+        position:
+          type: integer
+          example: 1
