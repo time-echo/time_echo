@@ -26,6 +26,31 @@ module Letters
       countdown = letter.pending?
       viewer_role = policy.viewer_role
 
+      if letter.delivered? && letter.opened_at.nil? &&
+         (policy.recipient? || (letter.for_self? && letter.emotional_snapshot.blank? && letter.predictions.empty?))
+        letter.update!(opened_at: Time.current)
+
+        AuditLog.record!(
+          action: policy.recipient? ? "letter.opened_by_recipient" : "letter.opened",
+          auditable: letter,
+          actor_email: @current_user_email,
+          metadata: {
+            via: "authenticated",
+            opened_at: letter.opened_at.iso8601
+          }
+        )
+
+        Analytics::PosthogService.track(
+          event: "letter_opened",
+          email: @current_user_email,
+          properties: {
+            letter_id: letter.id.to_s,
+            via: "authenticated",
+            language: letter.language
+          }
+        )
+      end
+
       Analytics::PosthogService.track(
         event: "letter_viewed",
         email: @current_user_email.presence || letter.email,

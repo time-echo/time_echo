@@ -20,6 +20,7 @@ class Letters::SharedAccessServiceTest < ActiveSupport::TestCase
     result = Letters::SharedAccessService.call(letter.recipient_access_token)
     assert result.success?
     assert_equal letter, result.letter
+    assert_not_nil result.letter.reload.opened_at
   end
 
   test "returns not_found for pending, self, blank, or invalid tokens" do

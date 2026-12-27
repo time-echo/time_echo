@@ -18,12 +18,36 @@ module Letters
         return ServiceResult.failure(:not_found)
       end
 
+      if letter.opened_at.nil?
+        letter.update!(opened_at: Time.current)
+
+        AuditLog.record!(
+          action: "letter.opened_by_recipient",
+          auditable: letter,
+          actor_email: letter.recipient_email,
+          metadata: {
+            via: "shared_link",
+            opened_at: letter.opened_at.iso8601
+          }
+        )
+
+        Analytics::PosthogService.track(
+          event: "letter_opened",
+          email: letter.recipient_email,
+          properties: {
+            letter_id: letter.id.to_s,
+            via: "shared_link",
+            language: letter.language
+          }
+        )
+      end
+
       Analytics::PosthogService.track(
         event: "shared_letter_viewed",
         email: letter.recipient_email,
         properties: {
           letter_id: letter.id.to_s,
-          is_opened: letter.opened_at.present?,
+          is_opened: true,
           language: letter.language
         }
       )

@@ -3,7 +3,7 @@
 json.data do
   json.docket_number "TE-#{@letter.id.to_s.rjust(5, '0')}"
   json.title @letter.title
-  json.content (@letter.opened_at.present? ? @letter.content : nil)
+  json.content @letter.content
   json.sender_name @letter.sender_name
   json.recipient_name @letter.recipient_name
   json.scheduled_at @letter.scheduled_at&.iso8601
@@ -12,7 +12,7 @@ json.data do
   json.created_at @letter.created_at&.iso8601
   json.language @letter.language
   json.timezone @letter.timezone
-  json.is_wax_broken @letter.opened_at.present?
+  json.is_wax_broken true
 
   if @letter.stamp.present?
     json.stamp do
@@ -35,17 +35,13 @@ json.data do
     json.special_date nil
   end
 
-  if @letter.opened_at.present?
-    json.question_answers @letter.question_answers.sort_by { |a| [ a.position, a.id.to_i ] } do |qa|
-      json.id qa.id.to_s
-      json.question_slug qa.question_slug
-      json.question qa.question_snapshot
-      json.question_type qa.question_type
-      json.answer qa.parsed_answer
-      json.position qa.position
-    end
-  else
-    json.question_answers []
+  json.question_answers @letter.question_answers.sort_by { |a| [ a.position, a.id.to_i ] } do |qa|
+    json.id qa.id.to_s
+    json.question_slug qa.question_slug
+    json.question qa.question_snapshot
+    json.question_type qa.question_type
+    json.answer qa.parsed_answer
+    json.position qa.position
   end
 end
 json.meta({})

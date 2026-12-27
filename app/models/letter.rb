@@ -20,15 +20,18 @@ class Letter < ApplicationRecord
   alias_attribute :deliver_at, :scheduled_at
 
   STATUSES = %w[pending queued delivered failed archived].freeze
+  MAX_RECIPIENT_NAME_LENGTH = 50
+  MAX_SENDER_NAME_LENGTH = 50
+  MAX_EMAIL_LENGTH = 254
 
   attribute :language, :string, default: -> { I18n.locale.to_s }
   attribute :timezone, :string, default: -> { Time.zone&.name || "America/Bogota" }
 
   validates :title, presence: true, length: { minimum: 3, maximum: 100 }
-  validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
-  validates :recipient_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
-  validates :recipient_name, length: { maximum: 80 }, allow_blank: true
-  validates :sender_name, length: { maximum: 80 }, allow_blank: true
+  validates :email, presence: true, length: { maximum: MAX_EMAIL_LENGTH }, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :recipient_email, length: { maximum: MAX_EMAIL_LENGTH }, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
+  validates :recipient_name, length: { maximum: MAX_RECIPIENT_NAME_LENGTH }, allow_blank: true
+  validates :sender_name, length: { maximum: MAX_SENDER_NAME_LENGTH }, allow_blank: true
   validates :content, presence: true
   validates :scheduled_at, presence: true
   validates :timezone, presence: true

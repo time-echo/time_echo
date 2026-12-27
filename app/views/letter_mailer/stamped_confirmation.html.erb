@@ -10,20 +10,48 @@
     <td>
       <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
         <tr>
-          <td align="left">
+          <td align="left" valign="top">
             <span style="display: inline-block; border: 1px dashed #2C485E; color: #2C485E; font-family: 'Courier Prime', 'Courier New', Courier, monospace; font-size: 11px; padding: 4px 10px; text-transform: uppercase; letter-spacing: 0.12em; border-radius: 2px;">
               [ <%= t('mailers.stamped_confirmation.badge') %> ]
             </span>
-          </td>
-          <td align="right">
-            <span style="font-family: 'Courier Prime', 'Courier New', Courier, monospace; font-size: 11px; color: #7A7268; letter-spacing: 0.05em;">
+            <div style="margin-top: 8px; font-family: 'Courier Prime', 'Courier New', Courier, monospace; font-size: 11px; color: #7A7268; letter-spacing: 0.05em;">
               № TE-<%= @letter.id.to_s.rjust(5, '0') %>
-            </span>
+            </div>
           </td>
+          <% if @letter.stamp.present? %>
+            <td align="right" valign="top" width="94">
+              <div style="display: inline-block; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.12));">
+                <%= render_email_stamp(@letter.stamp, locale: I18n.locale, width: 84, height: 105) %>
+              </div>
+            </td>
+          <% end %>
         </tr>
       </table>
     </td>
   </tr>
+  <% if @letter.special_date.present? %>
+    <tr>
+      <td style="padding-top: 18px;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #F4EFE4; border: 1px solid #D8D2C2; border-left: 3px solid #8E2818; border-radius: 4px;">
+          <tr>
+            <td width="64" valign="middle" style="padding: 10px 0 10px 12px;">
+              <div style="width: 48px; height: 48px; background-color: #FAF9F5; border: 1px solid #D8D2C2; border-radius: 4px; padding: 2px; box-sizing: border-box;">
+                <%= render_email_svg(@letter.special_date.icon_svg, size: 42) %>
+              </div>
+            </td>
+            <td valign="middle" style="padding: 10px 14px 10px 10px;">
+              <div style="font-family: 'Courier Prime', 'Courier New', Courier, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: #8E2818; font-weight: 700;">
+                <%= t('mailers.common.special_date_label') %>
+              </div>
+              <div style="margin-top: 2px; font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-size: 17px; font-weight: 600; line-height: 1.3; color: #1A1A1A;">
+                <%= @special_date_title %>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  <% end %>
   <tr>
     <td style="padding-top: 20px; padding-bottom: 12px; border-bottom: 1px solid #D8D2C2;">
       <h1 style="margin: 0; font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 600; line-height: 1.35; color: #1A1A1A;">
@@ -37,7 +65,7 @@
   </tr>
   <tr>
     <td style="padding-top: 14px; padding-bottom: 20px;">
-      <p style="margin: 0; font-family: 'IBM Plex Sans', -apple-system, sans-serif; font-size: 14px; line-height: 1.6; color: #3D3A36;">
+      <p style="margin: 0; font-family: 'IBM Plex Sans', -apple-system, sans-serif; font-size: 15px; line-height: 1.7; color: #3D3A36;">
         <% if @letter.to_other_recipient? %>
           <%= t('mailers.stamped_confirmation.recipient_body', title: @letter.title, recipient: @recipient_display, date: I18n.l((@letter.scheduled_at || Time.current).to_date, format: :long)) %>
         <% else %>

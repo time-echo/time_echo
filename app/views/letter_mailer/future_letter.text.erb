@@ -1,19 +1,34 @@
 <%= t('mailers.future_letter.written_on', date: @written_date) %>
-
+<% if @special_date_title.present? %><%= t('mailers.common.special_date_label') %>: <%= @special_date_title %>
+<% end %><% if @stamp_name.present? %><%= t('mailers.common.stamp_label') %>: <%= @stamp_name %>
+<% end %>
 <% if @letter.to_other_recipient? %>
-<%= t('mailers.future_letter.recipient_header', sender: @sender_display) %>
+<%= @special_date_title.present? ? t('mailers.future_letter.recipient_special_date_header', sender: @sender_display, special_date: @special_date_title) : t('mailers.future_letter.recipient_header', sender: @sender_display) %>
 =============================
 
 <% if @letter.recipient_name.present? %><%= t('mailers.future_letter.recipient_greeting', recipient: @letter.recipient_name) %>
 
-<% end %><%= t('mailers.future_letter.recipient_invitation', sender: @sender_display, date: @written_date) %>
+<% end %><% if @email_template.present? %><%= @email_template.body %>
+<% else %><%= t('mailers.future_letter.recipient_invitation', date: @written_date) %>
 
 <%= t('mailers.future_letter.recipient_prompt') %>
-<%= t('mailers.future_letter.recipient_open_btn') %>:
+<% end %>
+<%= @recipient_cta_text %>:
 <%= @letter_url %>
 
 --
 <%= t('mailers.future_letter.recipient_footer_text') %>
+<% elsif @email_template.present? %>
+<%= @email_template.heading %>
+=============================
+
+<%= @email_template.body %>
+
+<%= @email_template.cta_text %>:
+<%= @letter_url %>
+
+--
+<%= t('mailers.future_letter.footer_text') %>
 <% else %>
 <%= t('mailers.future_letter.header') %>
 =============================

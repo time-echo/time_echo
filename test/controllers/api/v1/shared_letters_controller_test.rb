@@ -21,24 +21,23 @@ class Api::V1::SharedLettersControllerTest < ActionDispatch::IntegrationTest
     @token = @delivered_gift.recipient_access_token
   end
 
-  test "GET /api/v1/shared_letters/:token returns recipient-safe payload without content or raw emails while unopened" do
+  test "GET /api/v1/shared_letters/:token opens immediately and returns full content without exposing raw emails" do
     get "/api/v1/shared_letters/#{@token}"
     data = assert_resource_response(expected_status: :ok)["data"]
 
     assert_equal "TE-#{@delivered_gift.id.to_s.rjust(5, '0')}", data["docketNumber"]
     assert_equal "A Surprise From Afar", data["title"]
-    assert_nil data["content"]
+    assert_equal @delivered_gift.content, data["content"]
     assert_equal "Mateo", data["senderName"]
     assert_equal "Elena", data["recipientName"]
-    assert_equal false, data["isWaxBroken"]
-    assert_nil data["openedAt"]
+    assert_equal true, data["isWaxBroken"]
+    assert_not_nil data["openedAt"]
     assert_equal [], data["questionAnswers"]
 
     assert_not data.key?("email")
     assert_not data.key?("recipientEmail")
     refute_includes response.body, "private.sender@example.com"
     refute_includes response.body, "private.recipient@example.com"
-    refute_includes response.body, "deeply appreciated"
   end
 
   test "POST /api/v1/shared_letters/:token/open breaks wax seal, sets openedAt, and reveals content without raw emails" do

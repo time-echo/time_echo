@@ -8,6 +8,7 @@ class SpecialDate < ApplicationRecord
   }.freeze
 
   has_many :questions, class_name: "SpecialDateQuestion", dependent: :destroy
+  has_many :email_templates, class_name: "SpecialDateEmailTemplate", dependent: :destroy
   has_many :letters, dependent: :nullify
 
   normalizes :country_code, with: ->(code) { code.to_s.strip.upcase.presence }

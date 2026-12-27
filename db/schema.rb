@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -257,6 +257,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000001) do
     t.index ["token"], name: "index_session_tokens_on_token", unique: true
   end
 
+  create_table "special_date_email_templates", force: :cascade do |t|
+    t.bigint "special_date_id", null: false
+    t.string "locale", limit: 10, null: false
+    t.string "subject", null: false
+    t.string "preheader", null: false
+    t.string "heading", null: false
+    t.text "body", null: false
+    t.string "cta_text", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["special_date_id", "locale"], name: "index_sd_email_templates_on_sd_id_and_locale", unique: true
+    t.index ["special_date_id"], name: "index_special_date_email_templates_on_special_date_id"
+  end
+
   create_table "special_date_questions", force: :cascade do |t|
     t.bigint "special_date_id", null: false
     t.string "slug", null: false
@@ -341,6 +356,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000001) do
   add_foreign_key "letters", "stamps", on_delete: :restrict
   add_foreign_key "oauth_states", "users"
   add_foreign_key "predictions", "letters"
+  add_foreign_key "special_date_email_templates", "special_dates", on_delete: :cascade
   add_foreign_key "special_date_questions", "special_dates", on_delete: :cascade
   add_foreign_key "stamps", "stamp_categories"
 end

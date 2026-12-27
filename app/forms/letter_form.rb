@@ -30,10 +30,10 @@ class LetterForm
   before_validation :normalize_recipient_fields
 
   validates :title, presence: true, length: { minimum: 3, maximum: 100 }, content_structure: true
-  validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
-  validates :recipient_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
-  validates :recipient_name, length: { maximum: 80 }, allow_blank: true
-  validates :sender_name, length: { maximum: 80 }, allow_blank: true
+  validates :email, presence: true, length: { maximum: Letter::MAX_EMAIL_LENGTH }, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :recipient_email, length: { maximum: Letter::MAX_EMAIL_LENGTH }, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
+  validates :recipient_name, length: { maximum: Letter::MAX_RECIPIENT_NAME_LENGTH }, allow_blank: true
+  validates :sender_name, length: { maximum: Letter::MAX_SENDER_NAME_LENGTH }, allow_blank: true
   validates :content, presence: true, length: { minimum: 80, maximum: 2000 }, content_structure: { min_words: 10 }
   validates :scheduled_at, presence: true
   validates :timezone, presence: true
