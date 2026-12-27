@@ -106,4 +106,33 @@ class Letters::RestoreServiceTest < ActiveSupport::TestCase
     assert_not result.success?
     assert_equal :not_found, result.error
   end
+
+  test "recipient restores archived received letter by clearing recipient_archived_at without changing status" do
+    recipient = "recipient@example.com"
+    letter = Letter.new(
+      title: "Delivered Gift",
+      email: @user,
+      recipient_email: recipient,
+      content: "Delivered gift",
+      scheduled_at: 1.day.ago,
+      delivered_at: 1.day.ago,
+      recipient_archived_at: 1.hour.ago,
+      status: "delivered"
+    )
+    letter.save!(validate: false)
+
+    sender_result = Letters::RestoreService.call(letter.id, @user)
+    assert_not sender_result.success?
+    assert_equal :cannot_restore, sender_result.error
+
+    recipient_result = Letters::RestoreService.call(letter.id, recipient)
+    assert recipient_result.success?
+    letter.reload
+    assert_equal "delivered", letter.status
+    assert_nil letter.recipient_archived_at
+
+    repeat_result = Letters::RestoreService.call(letter.id, recipient)
+    assert_not repeat_result.success?
+    assert_equal :cannot_restore, repeat_result.error
+  end
 end

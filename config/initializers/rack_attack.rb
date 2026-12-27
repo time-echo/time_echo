@@ -94,6 +94,12 @@ class Rack::Attack
     req.ip if req.path == "/api/v1/account" && req.delete?
   end
 
+  # 5. Public shared letter link reads and opens per IP
+  # 60 requests per minute per IP
+  throttle("shared_letters/ip", limit: 60, period: 1.minute) do |req|
+    req.ip if req.path.start_with?("/api/v1/shared_letters/")
+  end
+
   ### Custom Blocked / Throttled Response ###
   self.throttled_responder = lambda do |req|
     match_data = req.env["rack.attack.match_data"] || {}

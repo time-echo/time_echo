@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -208,7 +208,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.bigint "stamp_id"
     t.bigint "special_date_id"
     t.text "note"
+    t.string "recipient_email"
+    t.text "recipient_name"
+    t.text "sender_name"
+    t.datetime "recipient_archived_at"
     t.index ["email"], name: "index_letters_on_email"
+    t.index ["recipient_email", "status", "delivered_at"], name: "index_letters_on_recipient_email_status_delivered_at"
+    t.index ["recipient_email"], name: "index_letters_on_recipient_email"
     t.index ["scheduled_at"], name: "index_letters_on_scheduled_at"
     t.index ["special_date_id"], name: "index_letters_on_special_date_id"
     t.index ["stamp_id"], name: "index_letters_on_stamp_id"
@@ -249,6 +255,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_session_tokens_on_email"
     t.index ["token"], name: "index_session_tokens_on_token", unique: true
+  end
+
+  create_table "special_date_email_templates", force: :cascade do |t|
+    t.bigint "special_date_id", null: false
+    t.string "locale", limit: 10, null: false
+    t.string "subject", null: false
+    t.string "preheader", null: false
+    t.string "heading", null: false
+    t.text "body", null: false
+    t.string "cta_text", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["special_date_id", "locale"], name: "index_sd_email_templates_on_sd_id_and_locale", unique: true
+    t.index ["special_date_id"], name: "index_special_date_email_templates_on_special_date_id"
   end
 
   create_table "special_date_questions", force: :cascade do |t|
@@ -335,6 +356,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
   add_foreign_key "letters", "stamps", on_delete: :restrict
   add_foreign_key "oauth_states", "users"
   add_foreign_key "predictions", "letters"
+  add_foreign_key "special_date_email_templates", "special_dates", on_delete: :cascade
   add_foreign_key "special_date_questions", "special_dates", on_delete: :cascade
   add_foreign_key "stamps", "stamp_categories"
 end

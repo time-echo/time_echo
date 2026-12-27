@@ -3,11 +3,11 @@
 module Api
   module V1
     class LettersController < BaseController
-      before_action :authenticate_user!, only: [ :index, :show, :update, :destroy ]
+      before_action :authenticate_user!, only: [ :index, :show, :update, :destroy, :open ]
 
       def index
         requested_status = params[:archived] == "true" ? "archived" : params[:status]
-        scope = ::UserTimelineQuery.call(current_user_email, status: requested_status)
+        scope = ::UserTimelineQuery.call(current_user_email, status: requested_status, box: params[:box])
         scope = scope.includes(:emotional_snapshot, :predictions, :special_date, :question_answers, stamp: :stamp_category)
         @letters = paginate(scope)
 
@@ -32,8 +32,13 @@ module Api
 
       def update
         @letter = Letter.find_signed(params[:id].to_s) || Letter.find_by(id: params[:id])
-        unless @letter && LetterPolicy.new(current_user_email, @letter).show?
+        policy = LetterPolicy.new(current_user_email, @letter)
+        unless @letter && policy.show?
           raise Api::NotFoundError, I18n.t("flash.private_or_inaccessible", default: "Resource not found")
+        end
+
+        unless policy.update_note?
+          raise Api::ForbiddenError, I18n.t("flash.unauthorized_action", default: "You are not authorized to perform this action")
         end
 
         if @letter.pending? || @letter.queued?
@@ -41,6 +46,13 @@ module Api
         end
 
         @letter.update!(note: note_param.to_s.strip.presence)
+        render :show, status: :ok
+      end
+
+      def open
+        @letter = unwrap!(
+          ::Letters::OpenService.call(params[:id], current_user_email)
+        )
         render :show, status: :ok
       end
 
@@ -63,6 +75,8 @@ module Api
         raw = params[:letter].present? ? params.require(:letter) : params
         raw.permit(
           :title, :email, :content, :deliver_at, :scheduled_at, :timezone, :language,
+          :recipient_email, :recipient_name, :sender_name,
+          :recipientEmail, :recipientName, :senderName,
           :stamp_slug, :stamp_id, :stampId,
           :special_date_slug, :specialDateSlug,
           :happiness_level, :anxiety_level, :motivation_level,

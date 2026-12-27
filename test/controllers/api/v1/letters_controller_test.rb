@@ -496,4 +496,122 @@ class Api::V1::LettersControllerTest < ActionDispatch::IntegrationTest
     assert_nil data["revealHappiness"]
     assert_empty data["predictions"]
   end
+
+  test "POST /api/v1/letters rejects unauthenticated recipient letter with 401" do
+    payload = {
+      letter: {
+        title: "Unauthorized Gift",
+        email: "guest@example.com",
+        recipient_email: "friend@example.com",
+        content: "Attempting to send a letter to another person without signing in first should fail.",
+        scheduled_at: 1.year.from_now.iso8601,
+        timezone: "UTC",
+        language: "en"
+      }
+    }
+
+    post "/api/v1/letters", params: payload, as: :json
+    assert_error_response(expected_status: :unauthorized, expected_code: "unauthorized")
+  end
+
+  test "POST /api/v1/letters rejects unverified password user sending recipient letter with 422" do
+    User.create!(
+      email: @user_email,
+      password: "Password1234!",
+      password_confirmation: "Password1234!",
+      email_verified_at: nil
+    )
+
+    payload = {
+      letter: {
+        title: "Unverified Sender Gift",
+        recipient_email: "friend@example.com",
+        content: "Attempting to send a letter to another person before verifying email should be rejected.",
+        scheduled_at: 1.year.from_now.iso8601,
+        timezone: "UTC",
+        language: "en"
+      }
+    }
+
+    post "/api/v1/letters", params: payload, headers: @auth_headers, as: :json
+    assert_error_response(expected_status: :unprocessable_content, expected_code: "unverified_email")
+  end
+
+  test "recipient letter end-to-end API flow across sender and recipient vaults" do
+    recipient_email = "recipient_vault@example.com"
+    recipient_token = SessionToken.create!(email: recipient_email)
+    recipient_headers = { "X-Session-Token" => recipient_token.token }
+
+    payload = {
+      letter: {
+        title: "Gift for Elena",
+        recipient_email: recipient_email,
+        recipient_name: "Elena",
+        sender_name: "Mateo",
+        content: "Dear Elena, I hope this surprise letter brightens your day and brings a smile one year from now.",
+        scheduled_at: 1.year.from_now.iso8601,
+        timezone: "UTC",
+        language: "en",
+        emotional_snapshot_attributes: { happiness_level: 9, anxiety_level: 1, motivation_level: 8 },
+        predictions_attributes: [ { category: "city", prediction: "Madrid" } ]
+      }
+    }
+
+    post "/api/v1/letters", params: payload, headers: @auth_headers, as: :json
+    created = assert_resource_response(expected_status: :created)["data"]
+    letter_id = created["id"]
+
+    assert_equal recipient_email, created["recipientEmail"]
+    assert_equal "Elena", created["recipientName"]
+    assert_equal "Mateo", created["senderName"]
+    assert_equal true, created["isRecipientLetter"]
+    assert_equal "sender", created["viewerRole"]
+    assert_nil created["emotionalSnapshot"]
+    assert_empty created["predictions"]
+
+    get "/api/v1/letters?box=sent", headers: @auth_headers
+    sent_json = assert_collection_response(expected_status: :ok)
+    assert_equal [ letter_id ], sent_json["data"].map { |l| l["id"] }
+
+    get "/api/v1/letters?box=received", headers: recipient_headers
+    assert_empty assert_collection_response(expected_status: :ok)["data"]
+
+    get "/api/v1/letters/#{letter_id}", headers: recipient_headers
+    assert_error_response(expected_status: :not_found, expected_code: "not_found")
+
+    Letter.find(letter_id).update_columns(status: "delivered", delivered_at: Time.current)
+
+    get "/api/v1/letters?box=received", headers: recipient_headers
+    received_json = assert_collection_response(expected_status: :ok)
+    assert_equal [ letter_id ], received_json["data"].map { |l| l["id"] }
+    assert_equal "recipient", received_json["data"].first["viewerRole"]
+
+    post "/api/v1/letters/#{letter_id}/open", headers: @auth_headers
+    assert_error_response(expected_status: :forbidden, expected_code: "forbidden")
+
+    post "/api/v1/letters/#{letter_id}/open", headers: recipient_headers
+    opened = assert_resource_response(expected_status: :ok)["data"]
+    assert_not_nil opened["openedAt"]
+    assert_equal true, opened["isWaxBroken"]
+    assert_equal "recipient", opened["viewerRole"]
+
+    patch "/api/v1/letters/#{letter_id}", params: { letter: { note: "Note" } }, headers: recipient_headers, as: :json
+    assert_error_response(expected_status: :forbidden, expected_code: "forbidden")
+
+    delete "/api/v1/letters/#{letter_id}", headers: recipient_headers
+    assert_error_response(expected_status: :forbidden, expected_code: "forbidden")
+
+    post "/api/v1/letters/#{letter_id}/archive", headers: @auth_headers
+    assert_error_response(expected_status: :unprocessable_content, expected_code: "cannot_archive_delivered")
+
+    post "/api/v1/letters/#{letter_id}/archive", headers: recipient_headers
+    archived_by_recipient = assert_resource_response(expected_status: :ok)["data"]
+    assert_equal "delivered", archived_by_recipient["status"]
+    assert_not_nil archived_by_recipient["recipientArchivedAt"]
+
+    post "/api/v1/letters/#{letter_id}/restore", headers: recipient_headers
+    restored_by_recipient = assert_resource_response(expected_status: :ok)["data"]
+    assert_equal "delivered", restored_by_recipient["status"]
+    assert_nil restored_by_recipient["recipientArchivedAt"]
+  end
 end

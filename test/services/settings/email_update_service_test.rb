@@ -21,13 +21,23 @@ class Settings::EmailUpdateServiceTest < ActiveSupport::TestCase
     assert_includes result.error, "no puede ser igual"
   end
 
-  test "confirm email update migrates letters" do
-    Letter.create!(
+  test "confirm email update migrates authored and received letters" do
+    authored = Letter.create!(
       email: "old@example.com",
       title: "Test Letter",
       content: "Archival content",
       deliver_at: 1.year.from_now
     )
+    received = Letter.new(
+      email: "friend@example.com",
+      recipient_email: "old@example.com",
+      title: "Received Gift",
+      content: "Delivered gift content",
+      scheduled_at: 1.day.ago,
+      delivered_at: 1.day.ago,
+      status: "delivered"
+    )
+    received.save!(validate: false)
 
     token = Rails.application.message_verifier(:email_update).generate(
       { old_email: "old@example.com", new_email: "new@example.com" },
@@ -40,6 +50,8 @@ class Settings::EmailUpdateServiceTest < ActiveSupport::TestCase
 
     assert_equal 0, Letter.where(email: "old@example.com").count
     assert_equal 1, Letter.where(email: "new@example.com").count
+    assert_equal "new@example.com", authored.reload.email
+    assert_equal "new@example.com", received.reload.recipient_email
   end
 
   test "confirm email update fails with blank or invalid token" do
@@ -75,5 +87,40 @@ class Settings::EmailUpdateServiceTest < ActiveSupport::TestCase
       result = Settings::DestroyAccountService.call(email)
       assert result.success?
     end
+  end
+
+  test "destroy account destroys undelivered recipient letters and anonymizes already-delivered recipient letters" do
+    email = "departing_sender@example.com"
+    undelivered_gift = Letter.create!(
+      email: email,
+      recipient_email: "recipient@example.com",
+      recipient_name: "Elena",
+      sender_name: "Mateo",
+      title: "Undelivered Gift",
+      content: "This pending gift should be canceled and deleted when sender deletes their account.",
+      deliver_at: 1.year.from_now
+    )
+    delivered_gift = Letter.new(
+      email: email,
+      recipient_email: "recipient@example.com",
+      recipient_name: "Elena",
+      sender_name: "Mateo",
+      title: "Delivered Gift",
+      content: "This delivered gift must remain readable for the recipient.",
+      scheduled_at: 1.day.ago,
+      delivered_at: 1.day.ago,
+      status: "delivered"
+    )
+    delivered_gift.save!(validate: false)
+
+    result = Settings::DestroyAccountService.call(email)
+    assert result.success?
+
+    assert_not Letter.exists?(undelivered_gift.id)
+    assert Letter.exists?(delivered_gift.id)
+    delivered_gift.reload
+    assert_equal Settings::DestroyAccountService::ANONYMIZED_SENDER_EMAIL, delivered_gift.email
+    assert_equal "recipient@example.com", delivered_gift.recipient_email
+    assert_equal "Elena", delivered_gift.recipient_name
   end
 end

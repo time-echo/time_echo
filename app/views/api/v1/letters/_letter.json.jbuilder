@@ -1,10 +1,19 @@
 # frozen_string_literal: true
 
+policy = LetterPolicy.new(controller.current_user_email, letter)
+viewer_role = policy.viewer_role || (letter.for_self? ? "self" : "sender")
+
 json.id letter.id.to_s
 json.docket_number "TE-#{letter.id.to_s.rjust(5, '0')}"
 json.title letter.title
-json.content letter.content
+json.content (letter.pending? && viewer_role == "recipient" ? nil : letter.content)
 json.email letter.email
+json.recipient_email letter.recipient_email
+json.recipient_name letter.recipient_name
+json.sender_name letter.sender_name
+json.is_recipient_letter letter.to_other_recipient?
+json.recipient_archived_at letter.recipient_archived_at&.iso8601
+json.viewer_role viewer_role
 json.scheduled_at letter.scheduled_at&.iso8601
 json.delivered_at letter.delivered_at&.iso8601
 json.opened_at letter.opened_at&.iso8601

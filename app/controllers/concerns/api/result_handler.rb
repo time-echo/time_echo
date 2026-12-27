@@ -32,6 +32,16 @@ module Api
         code: "cannot_restore",
         default_message: -> { I18n.t("flash.cannot_restore", default: "Cannot restore letter") }
       },
+      cannot_open: {
+        exception_class: Api::BusinessRuleError,
+        code: "cannot_open",
+        default_message: -> { I18n.t("flash.cannot_open", default: "Cannot open letter before delivery") }
+      },
+      unverified_email: {
+        exception_class: Api::BusinessRuleError,
+        code: "unverified_email",
+        default_message: -> { I18n.t("flash.unverified_email", default: "Please verify your email address before sending a letter to another recipient") }
+      },
       invalid: {
         exception_class: Api::BusinessRuleError,
         code: "validation_failed",

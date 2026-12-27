@@ -240,4 +240,161 @@ class LetterTest < ActiveSupport::TestCase
     assert_not Letter.new(status: "delivered").can_delete?
     assert_not Letter.new(status: "failed").can_delete?
   end
+
+  test "encrypts recipient_name and sender_name at rest" do
+    letter = Letter.create!(
+      title: "Gift Letter",
+      email: "sender@example.com",
+      recipient_email: "friend@example.com",
+      recipient_name: "Elena",
+      sender_name: "Mateo",
+      content: "Hello friend from the past!",
+      scheduled_at: 1.year.from_now,
+      status: "pending"
+    )
+
+    raw_recipient = ActiveRecord::Base.connection.select_value(
+      "SELECT recipient_name FROM letters WHERE id = #{letter.id.to_i}"
+    )
+    raw_sender = ActiveRecord::Base.connection.select_value(
+      "SELECT sender_name FROM letters WHERE id = #{letter.id.to_i}"
+    )
+
+    assert_not_equal "Elena", raw_recipient
+    assert_not_equal "Mateo", raw_sender
+    assert_equal "Elena", letter.reload.recipient_name
+    assert_equal "Mateo", letter.reload.sender_name
+  end
+
+  test "normalizes recipient_email and collapses blank or self email to nil" do
+    letter = Letter.new(
+      title: "Self collapse",
+      email: "USER@Example.com",
+      recipient_email: "  user@example.com  ",
+      content: "Hello",
+      scheduled_at: 1.year.from_now,
+      status: "pending"
+    )
+    assert letter.valid?
+    assert_nil letter.recipient_email
+    assert letter.for_self?
+    assert_not letter.to_other_recipient?
+    assert_equal "user@example.com", letter.delivery_email
+
+    blank_letter = Letter.new(
+      title: "Blank recipient",
+      email: "user@example.com",
+      recipient_email: "   ",
+      content: "Hello",
+      scheduled_at: 1.year.from_now,
+      status: "pending"
+    )
+    assert blank_letter.valid?
+    assert_nil blank_letter.recipient_email
+    assert blank_letter.for_self?
+  end
+
+  test "validates recipient_email format and optional recipient_name and sender_name lengths" do
+    letter = Letter.new(
+      title: "Recipient Validation",
+      email: "sender@example.com",
+      recipient_email: "invalid-email",
+      recipient_name: "A" * 81,
+      sender_name: "B" * 81,
+      content: "Hello",
+      scheduled_at: 1.year.from_now,
+      status: "pending"
+    )
+    assert_not letter.valid?
+    assert letter.errors[:recipient_email].any?
+    assert letter.errors[:recipient_name].any?
+    assert letter.errors[:sender_name].any?
+
+    valid_anonymous = Letter.new(
+      title: "Anonymous Recipient Letter",
+      email: "sender@example.com",
+      recipient_email: "Friend@Example.com ",
+      recipient_name: "",
+      sender_name: "",
+      content: "Hello",
+      scheduled_at: 1.year.from_now,
+      status: "pending"
+    )
+    assert valid_anonymous.valid?
+    assert_equal "friend@example.com", valid_anonymous.recipient_email
+    assert valid_anonymous.to_other_recipient?
+    assert_not valid_anonymous.for_self?
+    assert_equal "friend@example.com", valid_anonymous.delivery_email
+  end
+
+  test "recipient_access_token signs and resolves with recipient_access purpose" do
+    letter = Letter.create!(
+      title: "Signed Token Letter",
+      email: "sender@example.com",
+      recipient_email: "friend@example.com",
+      content: "Hello friend!",
+      scheduled_at: 1.year.from_now,
+      status: "pending"
+    )
+
+    token = letter.recipient_access_token
+    assert_equal letter, Letter.find_signed(token, purpose: :recipient_access)
+    assert_nil Letter.find_signed(token)
+  end
+
+  test "recipient scopes filter self, sent_to_others, authored_by, and received_by strictly delivered" do
+    self_letter = Letter.new(
+      title: "Self",
+      email: "alice@example.com",
+      content: "Self content",
+      scheduled_at: 1.year.from_now,
+      status: "pending"
+    )
+    self_letter.save!(validate: false)
+
+    sent_pending = Letter.new(
+      title: "Pending Gift",
+      email: "alice@example.com",
+      recipient_email: "bob@example.com",
+      content: "Pending gift",
+      scheduled_at: 1.year.from_now,
+      status: "pending"
+    )
+    sent_pending.save!(validate: false)
+
+    sent_archived = Letter.new(
+      title: "Archived Gift",
+      email: "alice@example.com",
+      recipient_email: "bob@example.com",
+      content: "Archived gift",
+      scheduled_at: 1.year.from_now,
+      status: "archived"
+    )
+    sent_archived.save!(validate: false)
+
+    sent_delivered = Letter.new(
+      title: "Delivered Gift",
+      email: "alice@example.com",
+      recipient_email: "bob@example.com",
+      content: "Delivered gift",
+      scheduled_at: 1.day.ago,
+      delivered_at: 1.day.ago,
+      status: "delivered"
+    )
+    sent_delivered.save!(validate: false)
+
+    assert_includes Letter.for_self, self_letter
+    assert_not_includes Letter.for_self, sent_delivered
+    assert_includes Letter.sent_to_others, sent_delivered
+    assert_not_includes Letter.sent_to_others, self_letter
+
+    assert_includes Letter.authored_by("ALICE@example.com"), self_letter
+    assert_includes Letter.authored_by("alice@example.com"), sent_delivered
+
+    received = Letter.received_by("BOB@example.com")
+    assert_includes received, sent_delivered
+    assert_not_includes received, sent_pending
+    assert_not_includes received, sent_archived
+    assert_not_includes received, self_letter
+  end
 end

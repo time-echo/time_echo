@@ -20,9 +20,8 @@ module Letters
       end
 
       policy = LetterPolicy.new(@current_user_email, letter)
-      unless policy.show?
-        return ServiceResult.failure(:not_found)
-      end
+      return ServiceResult.failure(:not_found) unless policy.show?
+      return ServiceResult.failure(:forbidden) unless policy.update_predictions?
 
       was_unopened = false
 

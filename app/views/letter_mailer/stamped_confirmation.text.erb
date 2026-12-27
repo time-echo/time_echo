@@ -1,7 +1,18 @@
+<% if @letter.to_other_recipient? %>
+TimeEcho: <%= t('mailers.stamped_confirmation.recipient_header', recipient: @recipient_display) %>
+=============================
+<% else %>
 TimeEcho: <%= t('mailers.stamped_confirmation.header') %>
 =============================
-
+<% end %>
+<% if @special_date_title.present? %><%= t('mailers.common.special_date_label') %>: <%= @special_date_title %>
+<% end %><% if @stamp_name.present? %><%= t('mailers.common.stamp_label') %>: <%= @stamp_name %>
+<% end %>
+<% if @letter.to_other_recipient? %>
+<%= t('mailers.stamped_confirmation.recipient_body', title: @letter.title, recipient: @recipient_display, date: I18n.l((@letter.scheduled_at || Time.current).to_date, format: :long)) %>
+<% else %>
 <%= t('mailers.stamped_confirmation.body', title: @letter.title, date: I18n.l((@letter.scheduled_at || Time.current).to_date, format: :long)) %>
+<% end %>
 
 --
 TimeEcho · <%= t('mailers.stamped_confirmation.footer_subtitle') %>

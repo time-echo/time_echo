@@ -96,6 +96,9 @@ class Analytics::PosthogServiceTest < ActiveSupport::TestCase
     raw = {
       letter_id: "42",
       email: "secret@example.com",
+      recipient_email: "recipient@example.com",
+      recipient_name: "Elena",
+      sender_name: "Mateo",
       title: "Private letter title",
       content: "Private letter body",
       token: "tok_secret",
@@ -116,7 +119,7 @@ class Analytics::PosthogServiceTest < ActiveSupport::TestCase
     assert_equal "Contact me at [REDACTED] for details", sanitized["note"]
     assert_equal({ "safe_count" => 3, "environment" => "production" }, sanitized["nested"])
 
-    %w[email title content token prediction reality].each do |forbidden|
+    %w[email recipient_email recipient_name sender_name title content token prediction reality].each do |forbidden|
       assert_not sanitized.key?(forbidden), "Expected #{forbidden} to be stripped"
     end
   end

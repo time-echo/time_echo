@@ -314,7 +314,7 @@ SPECIAL_DATES_CATALOG = [
   },
   {
     slug: "graduation-season",
-    title: { "en" => "Graduation Season", "es" => "Temporada de Graduación" },
+    title: { "en" => "Graduation", "es" => "Graduación" },
     description: {
       "en" => "Mark the threshold between who you were as a student and who you are becoming next.",
       "es" => "Marca el umbral entre quien fuiste en esta etapa y la persona en la que te estás convirtiendo."

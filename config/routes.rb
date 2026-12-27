@@ -33,10 +33,15 @@ Rails.application.routes.draw do
 
       resources :letters, only: [ :index, :show, :create, :update, :destroy ] do
         match "predictions", to: "letter_predictions#update", via: [ :post, :patch, :put ]
+        post :open, on: :member
         scope module: :letters do
           resource :archive, only: [ :create ]
           resource :restore, only: [ :create ]
         end
+      end
+
+      resources :shared_letters, only: [ :show ], param: :token do
+        post :open, on: :member
       end
 
       resource :session, only: [ :destroy ] do
