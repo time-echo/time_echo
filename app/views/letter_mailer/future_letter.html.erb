@@ -1,5 +1,9 @@
 <% content_for :preheader do %>
-  <%= t('mailers.future_letter.preheader') %>
+  <% if @letter.to_other_recipient? %>
+    <%= t('mailers.future_letter.recipient_preheader', sender: @sender_display) %>
+  <% else %>
+    <%= t('mailers.future_letter.preheader') %>
+  <% end %>
 <% end %>
 <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
   <tr>
@@ -8,7 +12,7 @@
         <tr>
           <td align="left">
             <span style="display: inline-block; border: 1px dashed #2C485E; color: #2C485E; font-family: 'Courier Prime', 'Courier New', Courier, monospace; font-size: 11px; padding: 4px 10px; text-transform: uppercase; letter-spacing: 0.12em; border-radius: 2px;">
-              <%= t('mailers.future_letter.written_on', date: I18n.l(@letter.created_at.to_date, format: :long)) %>
+              <%= t('mailers.future_letter.written_on', date: @written_date) %>
             </span>
           </td>
           <td align="right">
@@ -23,29 +27,57 @@
   <tr>
     <td style="padding-top: 20px; padding-bottom: 16px; border-bottom: 1px solid #D8D2C2;">
       <h1 style="margin: 0; font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 600; line-height: 1.35; color: #1A1A1A;">
-        <%= t('mailers.future_letter.header') %>
+        <% if @letter.to_other_recipient? %>
+          <%= t('mailers.future_letter.recipient_header', sender: @sender_display) %>
+        <% else %>
+          <%= t('mailers.future_letter.header') %>
+        <% end %>
       </h1>
     </td>
   </tr>
   <tr>
     <td style="padding-top: 24px; padding-bottom: 20px;">
-      <div style="font-family: 'Courier Prime', 'Courier New', Courier, monospace; font-size: 14px; line-height: 1.8; color: #2C2A29; white-space: pre-wrap; word-break: break-word; background-color: #FAF9F5; padding: 18px 20px; border: 1px solid #D8D2C2; border-radius: 4px; margin: 0;"><%= truncate(@letter.content, length: 160, separator: ' ', omission: '…') %></div>
-      <p style="margin: 18px 0 0 0; font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-style: italic; font-size: 15px; line-height: 1.5; color: #2C485E; text-align: center; font-weight: 500;">
-        <%= t('mailers.future_letter.view_full_prompt') %>
-      </p>
+      <% if @letter.to_other_recipient? %>
+        <div style="font-family: 'IBM Plex Sans', -apple-system, sans-serif; font-size: 15px; line-height: 1.7; color: #2C2A29; background-color: #FAF9F5; padding: 18px 20px; border: 1px solid #D8D2C2; border-radius: 4px; margin: 0;">
+          <% if @letter.recipient_name.present? %>
+            <p style="margin: 0 0 10px 0; font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-size: 16px; font-weight: 600; color: #1A1A1A;">
+              <%= t('mailers.future_letter.recipient_greeting', recipient: @letter.recipient_name) %>
+            </p>
+          <% end %>
+          <p style="margin: 0;">
+            <%= t('mailers.future_letter.recipient_invitation', sender: @sender_display, date: @written_date) %>
+          </p>
+        </div>
+        <p style="margin: 18px 0 0 0; font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-style: italic; font-size: 15px; line-height: 1.5; color: #2C485E; text-align: center; font-weight: 500;">
+          <%= t('mailers.future_letter.recipient_prompt') %>
+        </p>
+      <% else %>
+        <div style="font-family: 'Courier Prime', 'Courier New', Courier, monospace; font-size: 14px; line-height: 1.8; color: #2C2A29; white-space: pre-wrap; word-break: break-word; background-color: #FAF9F5; padding: 18px 20px; border: 1px solid #D8D2C2; border-radius: 4px; margin: 0;"><%= truncate(@letter.content, length: 160, separator: ' ', omission: '…') %></div>
+        <p style="margin: 18px 0 0 0; font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-style: italic; font-size: 15px; line-height: 1.5; color: #2C485E; text-align: center; font-weight: 500;">
+          <%= t('mailers.future_letter.view_full_prompt') %>
+        </p>
+      <% end %>
     </td>
   </tr>
   <tr>
     <td align="center" style="padding-top: 8px; padding-bottom: 28px;">
       <a class="btn-carmine mobile-btn" href="<%= @letter_url %>">
-        <%= t('mailers.future_letter.open_btn') %>
+        <% if @letter.to_other_recipient? %>
+          <%= t('mailers.future_letter.recipient_open_btn') %>
+        <% else %>
+          <%= t('mailers.future_letter.open_btn') %>
+        <% end %>
       </a>
     </td>
   </tr>
   <tr>
     <td style="padding-top: 20px; border-top: 1px solid #D8D2C2;">
       <div style="font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-style: italic; font-size: 13px; line-height: 1.6; color: #7A7268; text-align: center;">
-        <%= t('mailers.future_letter.footer_html').html_safe %>
+        <% if @letter.to_other_recipient? %>
+          <%= t('mailers.future_letter.recipient_footer_html').html_safe %>
+        <% else %>
+          <%= t('mailers.future_letter.footer_html').html_safe %>
+        <% end %>
       </div>
     </td>
   </tr>

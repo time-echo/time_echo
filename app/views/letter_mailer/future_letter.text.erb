@@ -1,5 +1,20 @@
-<%= t('mailers.future_letter.written_on', date: I18n.l(@letter.created_at.to_date, format: :long)) %>
+<%= t('mailers.future_letter.written_on', date: @written_date) %>
 
+<% if @letter.to_other_recipient? %>
+<%= t('mailers.future_letter.recipient_header', sender: @sender_display) %>
+=============================
+
+<% if @letter.recipient_name.present? %><%= t('mailers.future_letter.recipient_greeting', recipient: @letter.recipient_name) %>
+
+<% end %><%= t('mailers.future_letter.recipient_invitation', sender: @sender_display, date: @written_date) %>
+
+<%= t('mailers.future_letter.recipient_prompt') %>
+<%= t('mailers.future_letter.recipient_open_btn') %>:
+<%= @letter_url %>
+
+--
+<%= t('mailers.future_letter.recipient_footer_text') %>
+<% else %>
 <%= t('mailers.future_letter.header') %>
 =============================
 
@@ -11,3 +26,4 @@
 
 --
 <%= t('mailers.future_letter.footer_text') %>
+<% end %>

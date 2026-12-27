@@ -1,5 +1,9 @@
 <% content_for :preheader do %>
-  <%= t('mailers.stamped_confirmation.preheader') %>
+  <% if @letter.to_other_recipient? %>
+    <%= t('mailers.stamped_confirmation.recipient_preheader', recipient: @recipient_display) %>
+  <% else %>
+    <%= t('mailers.stamped_confirmation.preheader') %>
+  <% end %>
 <% end %>
 <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
   <tr>
@@ -23,14 +27,22 @@
   <tr>
     <td style="padding-top: 20px; padding-bottom: 12px; border-bottom: 1px solid #D8D2C2;">
       <h1 style="margin: 0; font-family: 'Fraunces', Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 600; line-height: 1.35; color: #1A1A1A;">
-        <%= t('mailers.stamped_confirmation.header') %>
+        <% if @letter.to_other_recipient? %>
+          <%= t('mailers.stamped_confirmation.recipient_header', recipient: @recipient_display) %>
+        <% else %>
+          <%= t('mailers.stamped_confirmation.header') %>
+        <% end %>
       </h1>
     </td>
   </tr>
   <tr>
     <td style="padding-top: 14px; padding-bottom: 20px;">
       <p style="margin: 0; font-family: 'IBM Plex Sans', -apple-system, sans-serif; font-size: 14px; line-height: 1.6; color: #3D3A36;">
-        <%= t('mailers.stamped_confirmation.body', title: @letter.title, date: I18n.l((@letter.scheduled_at || Time.current).to_date, format: :long)) %>
+        <% if @letter.to_other_recipient? %>
+          <%= t('mailers.stamped_confirmation.recipient_body', title: @letter.title, recipient: @recipient_display, date: I18n.l((@letter.scheduled_at || Time.current).to_date, format: :long)) %>
+        <% else %>
+          <%= t('mailers.stamped_confirmation.body', title: @letter.title, date: I18n.l((@letter.scheduled_at || Time.current).to_date, format: :long)) %>
+        <% end %>
       </p>
     </td>
   </tr>

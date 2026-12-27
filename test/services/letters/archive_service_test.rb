@@ -106,4 +106,33 @@ class Letters::ArchiveServiceTest < ActiveSupport::TestCase
     assert_not result.success?
     assert_equal :not_found, result.error
   end
+
+  test "sender cannot archive delivered recipient letter, while recipient archives via recipient_archived_at" do
+    recipient = "recipient@example.com"
+    letter = Letter.new(
+      title: "Delivered Gift",
+      email: @user,
+      recipient_email: recipient,
+      content: "Delivered gift",
+      scheduled_at: 1.day.ago,
+      delivered_at: 1.day.ago,
+      status: "delivered"
+    )
+    letter.save!(validate: false)
+
+    sender_result = Letters::ArchiveService.call(letter.id, @user)
+    assert_not sender_result.success?
+    assert_equal :cannot_archive_delivered, sender_result.error
+    assert_equal "delivered", letter.reload.status
+
+    recipient_result = Letters::ArchiveService.call(letter.id, recipient)
+    assert recipient_result.success?
+    letter.reload
+    assert_equal "delivered", letter.status
+    assert_not_nil letter.recipient_archived_at
+
+    repeat_result = Letters::ArchiveService.call(letter.id, recipient)
+    assert_not repeat_result.success?
+    assert_equal :cannot_archive_delivered, repeat_result.error
+  end
 end

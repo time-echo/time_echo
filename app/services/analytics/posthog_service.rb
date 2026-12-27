@@ -12,6 +12,8 @@ module Analytics
       letter_scheduled
       letter_shared
       letter_viewed
+      letter_opened
+      shared_letter_viewed
       user_logged_in
       user_signed_up
     ].freeze
@@ -23,6 +25,8 @@ module Analytics
       new_email
       actor_email
       recipient_email
+      recipient_name
+      sender_name
       name
       first_name
       last_name

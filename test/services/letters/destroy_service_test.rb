@@ -157,4 +157,28 @@ class Letters::DestroyServiceTest < ActiveSupport::TestCase
     assert_not result.success?
     assert_equal :not_found, result.error
   end
+
+  test "recipient receives forbidden and sender cannot destroy delivered recipient letter" do
+    recipient = "recipient@example.com"
+    delivered_gift = Letter.new(
+      title: "Delivered Gift",
+      email: @user,
+      recipient_email: recipient,
+      content: "Delivered gift",
+      scheduled_at: 1.day.ago,
+      delivered_at: 1.day.ago,
+      status: "delivered"
+    )
+    delivered_gift.save!(validate: false)
+
+    recipient_result = Letters::DestroyService.call(delivered_gift.id, recipient)
+    assert_not recipient_result.success?
+    assert_equal :forbidden, recipient_result.error
+    assert Letter.exists?(delivered_gift.id)
+
+    sender_result = Letters::DestroyService.call(delivered_gift.id, @user)
+    assert_not sender_result.success?
+    assert_equal :cannot_delete, sender_result.error
+    assert Letter.exists?(delivered_gift.id)
+  end
 end

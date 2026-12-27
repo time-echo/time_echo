@@ -4,6 +4,8 @@ class Letter < ApplicationRecord
   encrypts :title
   encrypts :content
   encrypts :note
+  encrypts :recipient_name
+  encrypts :sender_name
   belongs_to :stamp, optional: true
   belongs_to :special_date, optional: true
   has_many :predictions, dependent: :destroy
@@ -11,6 +13,9 @@ class Letter < ApplicationRecord
   has_one :emotional_snapshot, dependent: :destroy
 
   normalizes :email, with: ->(email) { email.strip.downcase }
+  normalizes :recipient_email, with: ->(recipient_email) { recipient_email.to_s.strip.downcase.presence }
+
+  before_validation :clear_self_recipient_email
 
   alias_attribute :deliver_at, :scheduled_at
 
@@ -21,6 +26,9 @@ class Letter < ApplicationRecord
 
   validates :title, presence: true, length: { minimum: 3, maximum: 100 }
   validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :recipient_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
+  validates :recipient_name, length: { maximum: 80 }, allow_blank: true
+  validates :sender_name, length: { maximum: 80 }, allow_blank: true
   validates :content, presence: true
   validates :scheduled_at, presence: true
   validates :timezone, presence: true
@@ -38,6 +46,30 @@ class Letter < ApplicationRecord
   scope :active, -> { where.not(status: "archived") }
   scope :archived, -> { where(status: "archived").order(updated_at: :desc) }
   scope :for_email, ->(email) { where(email: email) }
+  scope :for_self, -> { where(recipient_email: nil) }
+  scope :sent_to_others, -> { where.not(recipient_email: nil) }
+  scope :authored_by, ->(email) { where(email: email.to_s.strip.downcase) }
+  scope :received_by, ->(email) { where(recipient_email: email.to_s.strip.downcase, status: "delivered") }
+
+  def to_other_recipient?
+    recipient_email.present? && recipient_email != email
+  end
+
+  def for_self?
+    !to_other_recipient?
+  end
+
+  def delivery_email
+    recipient_email.presence || email
+  end
+
+  def recipient_access_token
+    signed_id(purpose: :recipient_access)
+  end
+
+  def recipient_archived?
+    recipient_archived_at.present?
+  end
 
   def pending?
     status == "pending"
@@ -81,6 +113,12 @@ class Letter < ApplicationRecord
       errors.add(:scheduled_at, :must_be_in_future)
       errors.add(:deliver_at, :must_be_in_future) if errors[:deliver_at].empty?
     end
+  end
+
+  def clear_self_recipient_email
+    return if recipient_email.blank? || email.blank?
+
+    self.recipient_email = nil if recipient_email.to_s.strip.downcase == email.to_s.strip.downcase
   end
 
   def valid_iana_timezone

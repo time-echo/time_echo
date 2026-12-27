@@ -327,4 +327,117 @@ class LetterFormTest < ActiveSupport::TestCase
       assert form.save
     end
   end
+
+  test "recipient letter requires current_user_email authentication" do
+    form = LetterForm.new(
+      title: "Gift for Friend",
+      email: "sender@example.com",
+      recipient_email: "friend@example.com",
+      content: "Writing this surprise letter for a dear friend to receive on a meaningful day next year.",
+      deliver_at: 1.year.from_now
+    )
+
+    assert_not form.valid?
+    assert_includes form.errors[:base], I18n.t("errors.messages.recipient_letter_requires_auth")
+  end
+
+  test "recipient letter with optional names strips predictions and emotional snapshot" do
+    form = LetterForm.new(
+      title: "Birthday Surprise",
+      email: "sender@example.com",
+      current_user_email: "sender@example.com",
+      recipient_email: "FRIEND@example.com ",
+      recipient_name: "",
+      sender_name: "",
+      content: "Wishing you the happiest birthday one year from today, full of health, joy, and warm memories.",
+      deliver_at: 1.year.from_now,
+      happiness_level: 9,
+      anxiety_level: 1,
+      motivation_level: 10,
+      prediction_city: "Tokyo"
+    )
+
+    assert form.valid?
+    assert form.to_other_recipient?
+    assert_difference -> { Letter.count } => 1, -> { Prediction.count } => 0, -> { EmotionalSnapshot.count } => 0 do
+      assert form.save
+    end
+
+    letter = form.letter
+    assert_equal "friend@example.com", letter.recipient_email
+    assert_nil letter.recipient_name
+    assert_nil letter.sender_name
+    assert_nil letter.emotional_snapshot
+    assert_empty letter.predictions
+  end
+
+  test "recipient_email matching sender email collapses to self letter and clears names" do
+    form = LetterForm.new(
+      title: "Collapsed Self Letter",
+      email: "self@example.com",
+      recipient_email: "SELF@example.com",
+      recipient_name: "Me",
+      sender_name: "Me",
+      content: "Writing a reflection for myself even though I accidentally typed my own email as recipient.",
+      deliver_at: 1.year.from_now,
+      prediction_city: "Bogota"
+    )
+
+    assert_not form.to_other_recipient?
+    assert form.valid?
+    assert form.save
+    assert_nil form.letter.recipient_email
+    assert_nil form.letter.recipient_name
+    assert_nil form.letter.sender_name
+    assert_equal 1, form.letter.predictions.count
+  end
+
+  test "enforces recipient anti-spam limits of 3 per 24h overall and 2 per 24h to same recipient" do
+    sender = "generous@example.com"
+
+    2.times do |i|
+      letter = Letter.new(
+        title: "To Bob #{i}",
+        email: sender,
+        recipient_email: "bob@example.com",
+        content: "A thoughtful note to Bob number #{i} with enough words.",
+        scheduled_at: 1.year.from_now,
+        status: "pending"
+      )
+      letter.save!(validate: false)
+    end
+
+    same_recipient_form = LetterForm.new(
+      title: "Third to Bob",
+      email: sender,
+      current_user_email: sender,
+      recipient_email: "bob@example.com",
+      content: "Trying to send a third letter to the same person within twenty four hours.",
+      deliver_at: 1.year.from_now
+    )
+    assert_not same_recipient_form.valid?
+    assert_includes same_recipient_form.errors[:base], I18n.t("errors.messages.recipient_same_person_rate_limit_exceeded")
+
+    other_recipient_form = LetterForm.new(
+      title: "First to Carol",
+      email: sender,
+      current_user_email: sender,
+      recipient_email: "carol@example.com",
+      content: "Sending a third overall recipient letter to Carol should still be allowed today.",
+      deliver_at: 1.year.from_now
+    )
+    assert other_recipient_form.valid?
+    assert other_recipient_form.save
+
+    fourth_recipient_form = LetterForm.new(
+      title: "First to Dave",
+      email: sender,
+      current_user_email: sender,
+      recipient_email: "dave@example.com",
+      content: "Trying to send a fourth recipient letter within twenty four hours should be blocked.",
+      deliver_at: 1.year.from_now
+    )
+    assert_not fourth_recipient_form.valid?
+    assert_includes fourth_recipient_form.errors[:base], I18n.t("errors.messages.recipient_letter_rate_limit_exceeded")
+  end
 end

@@ -17,9 +17,9 @@ module Letters
       return ServiceResult.failure(:not_found) if letter.nil?
 
       policy = LetterPolicy.new(@current_user_email, letter)
-      return ServiceResult.failure(:not_found) unless policy.destroy?
-
-      return ServiceResult.failure(:cannot_delete) unless letter.can_delete?
+      return ServiceResult.failure(:not_found) unless policy.show?
+      return ServiceResult.failure(:forbidden) if policy.recipient?
+      return ServiceResult.failure(:cannot_delete) unless policy.destroy? && letter.can_delete?
 
       letter_id = letter.id
       email = letter.email

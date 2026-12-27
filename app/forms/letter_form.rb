@@ -1,9 +1,14 @@
 class LetterForm
   include ActiveModel::Model
   include ActiveModel::Attributes
+  include ActiveModel::Validations::Callbacks
 
   attribute :title, :string
   attribute :email, :string
+  attribute :recipient_email, :string
+  attribute :recipient_name, :string
+  attribute :sender_name, :string
+  attribute :current_user_email, :string
   attribute :content, :string
   attribute :scheduled_at
   attribute :timezone, :string, default: -> { Time.zone&.name || "America/Bogota" }
@@ -22,14 +27,21 @@ class LetterForm
   attribute :anxiety_level, :integer
   attribute :motivation_level, :integer
 
+  before_validation :normalize_recipient_fields
+
   validates :title, presence: true, length: { minimum: 3, maximum: 100 }, content_structure: true
   validates :email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :recipient_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
+  validates :recipient_name, length: { maximum: 80 }, allow_blank: true
+  validates :sender_name, length: { maximum: 80 }, allow_blank: true
   validates :content, presence: true, length: { minimum: 80, maximum: 2000 }, content_structure: { min_words: 10 }
   validates :scheduled_at, presence: true
   validates :timezone, presence: true
   validate :scheduled_at_must_be_in_future
   validate :valid_iana_timezone
+  validate :recipient_letter_requires_authentication
   validate :creation_limit_not_exceeded
+  validate :recipient_creation_limits_not_exceeded
   validate :validate_stamp_availability
   validate :validate_special_date_and_questions
 
@@ -48,6 +60,15 @@ class LetterForm
 
     camel_sd = attrs.delete(:specialDateSlug)
     attrs[:special_date_slug] ||= camel_sd
+
+    camel_recipient_email = attrs.delete(:recipientEmail)
+    attrs[:recipient_email] ||= camel_recipient_email
+
+    camel_recipient_name = attrs.delete(:recipientName)
+    attrs[:recipient_name] ||= camel_recipient_name
+
+    camel_sender_name = attrs.delete(:senderName)
+    attrs[:sender_name] ||= camel_sender_name
 
     @raw_question_answers = normalize_raw_question_answers(
       attrs.delete(:question_answers_attributes) || attrs.delete(:questionAnswers)
@@ -70,6 +91,13 @@ class LetterForm
     end
 
     super(attrs)
+    normalize_recipient_fields
+  end
+
+  def to_other_recipient?
+    normalized_recipient = recipient_email.to_s.strip.downcase.presence
+    normalized_sender = email.to_s.strip.downcase.presence
+    normalized_recipient.present? && normalized_recipient != normalized_sender
   end
 
   def emotional_snapshot_attributes=(snap)
@@ -139,6 +167,9 @@ class LetterForm
       @letter = Letter.new(
         title: title,
         email: email,
+        recipient_email: recipient_email,
+        recipient_name: recipient_name,
+        sender_name: sender_name,
         content: content,
         scheduled_at: utc_time,
         timezone: timezone.presence || "UTC",
@@ -148,30 +179,32 @@ class LetterForm
         special_date: resolved_special_date
       )
 
-      if any_emotional_snapshot?
-        @letter.build_emotional_snapshot(
-          happiness_level: happiness_level || 1,
-          anxiety_level: anxiety_level || 1,
-          motivation_level: motivation_level || 1
-        )
-      end
+      unless to_other_recipient?
+        if any_emotional_snapshot?
+          @letter.build_emotional_snapshot(
+            happiness_level: happiness_level || 1,
+            anxiety_level: anxiety_level || 1,
+            motivation_level: motivation_level || 1
+          )
+        end
 
-      build_prediction("city", prediction_city)
-      build_prediction("salary", prediction_salary)
-      build_prediction("relationship", prediction_relationship)
-      build_prediction("career", prediction_career)
-      build_prediction("achievement", prediction_achievement)
-      build_prediction("happiness", prediction_happiness)
+        build_prediction("city", prediction_city)
+        build_prediction("salary", prediction_salary)
+        build_prediction("relationship", prediction_relationship)
+        build_prediction("career", prediction_career)
+        build_prediction("achievement", prediction_achievement)
+        build_prediction("happiness", prediction_happiness)
+      end
 
       build_question_answers
 
       @letter.save!
 
       Analytics::TrackEventService.call("letter_created", { email: email })
-      if any_emotional_snapshot?
+      if !to_other_recipient? && any_emotional_snapshot?
         Analytics::TrackEventService.call("emotional_snapshot_completed", { email: email })
       end
-      if any_predictions?
+      if !to_other_recipient? && any_predictions?
         Analytics::TrackEventService.call("predictions_completed", { email: email })
       end
 
@@ -324,12 +357,64 @@ class LetterForm
     end
   end
 
+  def normalize_recipient_fields
+    normalized_sender = email.to_s.strip.downcase.presence
+    normalized_recipient = recipient_email.to_s.strip.downcase.presence
+
+    if normalized_recipient.blank? || normalized_recipient == normalized_sender
+      self.recipient_email = nil
+      self.recipient_name = nil
+      self.sender_name = nil
+    else
+      self.recipient_email = normalized_recipient
+      self.recipient_name = recipient_name.to_s.strip.presence
+      self.sender_name = sender_name.to_s.strip.presence
+      clear_self_only_reflection_fields
+    end
+  end
+
+  def clear_self_only_reflection_fields
+    self.happiness_level = nil
+    self.anxiety_level = nil
+    self.motivation_level = nil
+    self.prediction_city = nil
+    self.prediction_salary = nil
+    self.prediction_relationship = nil
+    self.prediction_career = nil
+    self.prediction_achievement = nil
+    self.prediction_happiness = nil
+  end
+
+  def recipient_letter_requires_authentication
+    return unless to_other_recipient?
+    return if current_user_email.present?
+
+    errors.add(:base, I18n.t("errors.messages.recipient_letter_requires_auth"))
+  end
+
   def creation_limit_not_exceeded
     return if Rails.env.development?
     return if email.blank?
     normalized_email = email.strip.downcase
     if Letter.for_email(normalized_email).where("created_at >= ?", 24.hours.ago).count >= 5
       errors.add(:base, I18n.t("errors.messages.letter_rate_limit_exceeded"))
+    end
+  end
+
+  def recipient_creation_limits_not_exceeded
+    return if Rails.env.development?
+    return unless to_other_recipient?
+    return if email.blank?
+
+    normalized_email = email.strip.downcase
+    since = 24.hours.ago
+
+    if Letter.authored_by(normalized_email).sent_to_others.where("created_at >= ?", since).count >= 3
+      errors.add(:base, I18n.t("errors.messages.recipient_letter_rate_limit_exceeded"))
+    end
+
+    if Letter.authored_by(normalized_email).where(recipient_email: recipient_email).where("created_at >= ?", since).count >= 2
+      errors.add(:base, I18n.t("errors.messages.recipient_same_person_rate_limit_exceeded"))
     end
   end
 end

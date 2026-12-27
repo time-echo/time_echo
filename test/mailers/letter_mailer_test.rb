@@ -128,4 +128,66 @@ class LetterMailerTest < ActionMailer::TestCase
     assert_match(%r{<a [^>]*href="[^"]*"[^>]*>.*#{Regexp.escape(I18n.t("brand"))}.*#{Regexp.escape(I18n.t("mailers.stamped_confirmation.footer_subtitle"))}.*</a>}m, html_body)
     assert_includes text_body, "http://localhost:3001/"
   end
+
+  test "stamped_confirmation recipient variant goes to sender only without content spoiler" do
+    letter = Letter.new(
+      title: "Anniversary Surprise",
+      email: "sender@example.com",
+      recipient_email: "friend@example.com",
+      recipient_name: "Elena",
+      sender_name: "Mateo",
+      content: "Super secret anniversary content that must never leak in confirmation email.",
+      deliver_at: 1.year.from_now,
+      status: "pending",
+      language: "en"
+    )
+    letter.save!(validate: false)
+
+    mail = LetterMailer.stamped_confirmation(letter)
+    assert_equal [ "sender@example.com" ], mail.to
+    assert_includes mail.subject, "Elena"
+    assert_includes mail.subject, "Anniversary Surprise"
+
+    html_body = mail.html_part.body.decoded
+    text_body = mail.text_part.body.decoded
+    assert_includes html_body, "Elena"
+    assert_includes text_body, "Elena"
+    refute_includes html_body, "Super secret anniversary content"
+    refute_includes text_body, "Super secret anniversary content"
+  end
+
+  test "future_letter recipient variant sends to recipient_email with shared link and no content spoiler in EN and ES" do
+    letter = Letter.new(
+      title: "Secret Note",
+      email: "sender@example.com",
+      recipient_email: "friend@example.com",
+      recipient_name: "Elena",
+      sender_name: nil,
+      content: "Hidden surprise message that should stay sealed until the wax seal is broken.",
+      deliver_at: 1.day.ago,
+      status: "delivered",
+      language: "en"
+    )
+    letter.save!(validate: false)
+
+    en_mail = LetterMailer.future_letter(letter)
+    assert_equal [ "friend@example.com" ], en_mail.to
+    assert_includes en_mail.subject, "Anonymous"
+
+    en_html = en_mail.html_part.body.decoded
+    en_text = en_mail.text_part.body.decoded
+    assert_includes en_html, "/letters/shared/#{letter.recipient_access_token}"
+    assert_includes en_text, "/letters/shared/#{letter.recipient_access_token}"
+    assert_includes en_html, "Break the Wax Seal &amp; Read"
+    assert_includes en_html, "Dear Elena,"
+    refute_includes en_html, "Hidden surprise message"
+    refute_includes en_text, "Hidden surprise message"
+
+    letter.update_columns(language: "es")
+    es_mail = LetterMailer.future_letter(letter)
+    assert_equal [ "friend@example.com" ], es_mail.to
+    assert_includes es_mail.subject, "Anónimo"
+    assert_includes es_mail.html_part.body.decoded, "Romper el sello y leer"
+    refute_includes es_mail.html_part.body.decoded, "Hidden surprise message"
+  end
 end

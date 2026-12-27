@@ -47,4 +47,63 @@ class Letters::CreateServiceTest < ActiveSupport::TestCase
     assert_not result.success?
     assert result.errors.added?(:title, :blank)
   end
+
+  test "rejects unauthenticated recipient letters with unauthorized" do
+    result = Letters::CreateService.call(
+      params: @valid_params.merge(recipient_email: "friend@example.com", recipient_name: "Elena"),
+      current_user_email: nil
+    )
+
+    assert_not result.success?
+    assert_equal :unauthorized, result.error
+  end
+
+  test "rejects recipient letters from unverified password-registered users" do
+    User.create!(
+      email: "unverified@example.com",
+      password: "Password1234!",
+      password_confirmation: "Password1234!",
+      email_verified_at: nil
+    )
+
+    result = Letters::CreateService.call(
+      params: @valid_params.merge(recipient_email: "friend@example.com"),
+      current_user_email: "unverified@example.com"
+    )
+
+    assert_not result.success?
+    assert_equal :unverified_email, result.error
+  end
+
+  test "creates recipient letter for verified user, strips reflection fields, and emails sender only" do
+    User.create!(
+      email: "verified@example.com",
+      password: "Password1234!",
+      password_confirmation: "Password1234!",
+      email_verified_at: Time.current
+    )
+
+    assert_enqueued_emails 1 do
+      result = Letters::CreateService.call(
+        params: @valid_params.merge(
+          recipient_email: "friend@example.com",
+          recipient_name: "Elena",
+          sender_name: "Mateo"
+        ),
+        current_user_email: "verified@example.com"
+      )
+
+      assert result.success?
+      letter = result.letter
+      assert_equal "verified@example.com", letter.email
+      assert_equal "friend@example.com", letter.recipient_email
+      assert_equal "Elena", letter.recipient_name
+      assert_equal "Mateo", letter.sender_name
+      assert_nil letter.emotional_snapshot
+      assert_empty letter.predictions
+
+      audit = AuditLog.for_action("letter.created").last
+      assert_equal true, audit.metadata["is_recipient_letter"]
+    end
+  end
 end
